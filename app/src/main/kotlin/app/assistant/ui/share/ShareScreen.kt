@@ -101,7 +101,7 @@ class ShareViewModel @Inject constructor(
 
 /** What to do with text shared into Apex: a task, a memory note or a reminder. */
 @Composable
-fun ShareScreen(text: String, onDone: () -> Unit, viewModel: ShareViewModel = hiltViewModel()) {
+fun ShareScreen(text: String, onDone: () -> Unit, viewModel: ShareViewModel = hiltViewModel(), onFindTasks: ((String) -> Unit)? = null) {
     val saved by viewModel.saved.collectAsStateWithLifecycle()
     var target by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(ShareTarget.TASK) }
     Column(Modifier.fillMaxSize().consoleGround().statusBarsPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -121,6 +121,14 @@ fun ShareScreen(text: String, onDone: () -> Unit, viewModel: ShareViewModel = hi
             OptionKey(stringResource(R.string.share_as_task), target == ShareTarget.TASK, { target = ShareTarget.TASK })
             OptionKey(stringResource(R.string.share_as_note), target == ShareTarget.NOTE, { target = ShareTarget.NOTE })
             OptionKey(stringResource(R.string.share_as_reminder), target == ShareTarget.REMINDER, { target = ShareTarget.REMINDER })
+        }
+        if (onFindTasks != null && saved == null) {
+            app.assistant.ui.designsystem.PillButton(
+                stringResource(R.string.find_in_this),
+                onClick = { onFindTasks(text) },
+                container = MaterialTheme.colorScheme.surfaceVariant,
+                content = MaterialTheme.colorScheme.onSurface,
+            )
         }
         if (saved != null) {
             Caption(stringResource(R.string.share_saved), color = MaterialTheme.colorScheme.tertiary)

@@ -126,6 +126,7 @@ object DerivationRules {
         PromptType.MONTHLY_MONEY_REVIEW,
         PromptType.ASSISTANT_ANSWER,
         PromptType.GOAL_BREAKDOWN,
+        PromptType.TASK_EXTRACT,
         -> Rule(mayRephraseText = true, numbersFromPayloadOnly = true, handlesFromPayloadOnly = true, placementsWithinFreeGaps = false)
         PromptType.MAIL_CLASSIFIER -> Rule(
             mayRephraseText = true,

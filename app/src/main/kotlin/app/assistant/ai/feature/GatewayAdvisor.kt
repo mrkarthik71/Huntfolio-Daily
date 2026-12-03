@@ -59,6 +59,21 @@ class GatewayAdvisor(private val gateway: AiGateway, private val builder: Summar
         }
     }
 
+    override suspend fun findTasks(facts: ReviewFacts): app.assistant.domain.port.ExtractAdvice {
+        val type = PromptType.TASK_EXTRACT
+        val prompt = prompt(type) ?: return app.assistant.domain.port.ExtractAdvice.Unavailable(AdviceUnavailable.NO_PROMPT)
+        val built = when (val b = builder.buildReview(type, facts)) {
+            is Outcome.Ok -> b.value
+            is Outcome.Err -> return app.assistant.domain.port.ExtractAdvice.Unavailable(AdviceUnavailable.PAYLOAD_SKIPPED)
+        }
+        return when (val r = run(type, built.payload, prompt, built.context)) {
+            is Outcome.Ok -> (r.value as? ValidatedOutput.Extract)?.output
+                ?.let { o -> app.assistant.domain.port.ExtractAdvice.Tasks(o.tasks.map { app.assistant.domain.port.AdviceTask(it.title.trim(), it.whenHint) }) }
+                ?: app.assistant.domain.port.ExtractAdvice.Unavailable(AdviceUnavailable.FAILED)
+            is Outcome.Err -> app.assistant.domain.port.ExtractAdvice.Unavailable(r.error)
+        }
+    }
+
     override suspend fun classifyMail(facts: MessageFacts): MailAdvice {
         val type = PromptType.MAIL_CLASSIFIER
         val prompt = prompt(type) ?: return MailAdvice.Unavailable(AdviceUnavailable.NO_PROMPT)

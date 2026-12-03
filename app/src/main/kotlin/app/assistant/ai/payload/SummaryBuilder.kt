@@ -115,6 +115,7 @@ class SummaryBuilder(private val patterns: RedactionPatterns) {
                 PromptType.MONTHLY_MONEY_REVIEW,
                 PromptType.ASSISTANT_ANSWER,
                 PromptType.GOAL_BREAKDOWN,
+                PromptType.TASK_EXTRACT,
             )
         private val MESSAGE_TYPES = setOf(PromptType.MAIL_CLASSIFIER, PromptType.SMS_FALLBACK_PARSER)
     }

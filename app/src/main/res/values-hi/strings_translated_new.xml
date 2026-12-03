@@ -272,4 +272,27 @@
     <string name="ondevice_cpu_old">इस फ़ोन का प्रोसेसर ऑन-डिवाइस मॉडल के लिए पुराना है। ऊपर Cloud या Off चुनें।</string>
     <string name="ondevice_low_ram">ऑन-डिवाइस मॉडल को कम से कम 6 GB RAM चाहिए। ऊपर Cloud या Off चुनें।</string>
     <string name="ondevice_engine_missing">ऑन-डिवाइस इंजन इस बिल्ड में नहीं है। ऊपर Cloud या Off चुनें।</string>
+    <string name="find_button_short">काम खोजें</string>
+    <string name="find_caption">किसी भी टेक्स्ट में काम खोजें</string>
+    <string name="find_title">क्या करना है?</string>
+    <string name="find_hint">कोई मैसेज, ईमेल या मीटिंग नोट्स चिपकाएँ</string>
+    <string name="find_button">काम खोजें</string>
+    <string name="find_in_this">इसमें काम खोजें</string>
+    <string name="find_thinking">इसी फ़ोन पर पढ़ा जा रहा है…</string>
+    <string name="find_by_ai">%1$d मिले · इसी फ़ोन के AI से</string>
+    <string name="find_by_rules">%1$d मिले</string>
+    <string name="find_none">इस टेक्स्ट में कोई काम नहीं मिला।</string>
+    <string name="find_today">आज</string>
+    <string name="find_tomorrow">कल</string>
+    <string name="find_someday">कोई दिन नहीं</string>
+    <string name="find_add">%1$d मेरे कामों में जोड़ें</string>
+    <string name="find_added">%1$d काम जोड़े गए</string>
+    <string name="donext_caption">अगला काम</string>
+    <string name="donext_done">हो गया</string>
+    <string name="donext_skip">अभी नहीं</string>
+    <string name="donext_why_overdue">इसकी तारीख निकल चुकी है।</string>
+    <string name="donext_why_due">यह आज करना है।</string>
+    <string name="donext_why_quick">आपके खाली %1$d मिनट के लिए एक छोटा काम।</string>
+    <string name="donext_why_fits">यह अगले इवेंट से पहले के %1$d मिनट में हो जाएगा।</string>
+    <string name="donext_why_priority">आज की सबसे ज़रूरी चीज़।</string>
 </resources>

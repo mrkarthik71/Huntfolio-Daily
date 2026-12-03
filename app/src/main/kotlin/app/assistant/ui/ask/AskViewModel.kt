@@ -190,7 +190,7 @@ class AskViewModel @Inject constructor(
         val s = snapshot()
         val month = AskEngine.spend(app.assistant.domain.engine.ask.AskPeriod.MONTH, null, s)
         val facts = ReviewFacts(
-            items = listOf(AdviceItem("q1", question)),
+            items = listOf(AdviceItem("q1", question)) + contextItems(s),
             numbers = mapOf(
                 "spent_this_month" to MoneyFormatter.format(month.total),
                 "payments_this_month" to month.count.toString(),
@@ -204,6 +204,25 @@ class AskViewModel @Inject constructor(
             is ReviewAdvice.Wording -> AiPart.Wording(r.summary, r.suggestions.map { it.text })
             is ReviewAdvice.Unavailable -> AiPart.Unavailable
         }
+    }
+
+    /**
+     * More of the User's day for the AI, as short lines: open tasks, bills due within a week, goals
+     * behind and dates coming up. Capped so the payload stays under its limit; the SummaryBuilder
+     * redacts each line before anything leaves the phone.
+     */
+    private fun contextItems(s: AskSnapshot): List<AdviceItem> {
+        val soon = s.today.plusDays(BILL_DAYS)
+        val lines = buildList {
+            s.todayTasks.filter { !it.done }.take(CTX_TASKS).forEach { add("open task: ${it.title.take(CTX_TEXT)}") }
+            s.bills.filter { !it.dueDate.isBefore(s.today) && !it.dueDate.isAfter(soon) }.sortedBy { it.dueDate }.take(CTX_BILLS)
+                .forEach { add("bill due ${it.dueDate}: ${it.name.take(CTX_TEXT)} ${MoneyFormatter.format(it.amount)}") }
+            s.goals.filter { it.daysBehind > 0 }.take(CTX_GOALS)
+                .forEach { add("goal behind by ${it.daysBehind} days: ${it.name.take(CTX_TEXT)} at ${it.percent}%") }
+            s.dates.filter { it.daysLeft in 0..DATE_DAYS }.sortedBy { it.daysLeft }.take(CTX_DATES)
+                .forEach { add("in ${it.daysLeft} days: ${it.title.take(CTX_TEXT)}") }
+        }
+        return lines.mapIndexed { i, l -> AdviceItem("c${i + 1}", l) }
     }
 
     private suspend fun snapshot(): AskSnapshot {
@@ -258,5 +277,12 @@ class AskViewModel @Inject constructor(
     private companion object {
         const val MONTHS = 12
         const val HABIT_LOOKBACK = 120L
+        const val BILL_DAYS = 7L
+        const val DATE_DAYS = 14L
+        const val CTX_TASKS = 6
+        const val CTX_BILLS = 3
+        const val CTX_GOALS = 3
+        const val CTX_DATES = 3
+        const val CTX_TEXT = 60
     }
 }

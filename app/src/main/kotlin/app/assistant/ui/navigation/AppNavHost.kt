@@ -67,6 +67,9 @@ object Routes {
     const val WEEK_AHEAD = "weekahead"
     const val SEARCH = "search"
     const val OWED = "owed"
+    const val FIND_TASKS = "findtasks?text={text}"
+
+    fun findTasks(text: String) = "findtasks?text=" + android.net.Uri.encode(text.take(FIND_TEXT_MAX))
     const val ORDERS = "orders"
     const val SHARE = "share?text={text}"
     const val ASK_VOICE = "ask?voice={voice}"
@@ -185,6 +188,7 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                                 content = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                             )
                         }
+                        app.assistant.ui.today.DoNextPanel()
                         app.assistant.ui.today.HorizonTodayPanel(onOpenPlanner = { nav.navigate(Routes.HORIZON) }, onOpenPlans = { nav.navigate(Routes.PLANS) })
                         app.assistant.ui.settings.ConnectSourcesPanel(onOpen = { source -> sourceRoute(source)?.let(nav::navigate) })
                         app.assistant.ui.health.BodyTiles()
@@ -207,7 +211,7 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
             ) { entry ->
                 app.assistant.ui.share.ShareScreen(entry.arguments?.getString("text").orEmpty(), onDone = {
                     if (!nav.popBackStack()) nav.navigate(Routes.TODAY)
-                })
+                }, onFindTasks = { t -> nav.navigate(Routes.findTasks(t)) })
             }
             composable(
                 Routes.ASK_VOICE,
@@ -229,11 +233,24 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                 )
             }
             composable(Routes.BODY) { app.assistant.ui.health.BodyConnectScreen(onBack = { nav.popBackStack() }) }
-            composable(Routes.NOTES) { app.assistant.ui.life.NotesScreen(onBack = { nav.popBackStack() }) }
+            composable(Routes.NOTES) {
+                app.assistant.ui.life.NotesScreen(onBack = { nav.popBackStack() }, onFindTasks = { t -> nav.navigate(Routes.findTasks(t)) })
+            }
             composable(Routes.LISTS) {
                 app.assistant.ui.life.ListsScreen(onBack = { nav.popBackStack() }, onOpenReminders = { nav.navigate(Routes.REMINDERS) })
             }
             composable(Routes.JOURNAL) { app.assistant.ui.life.JournalScreen(onBack = { nav.popBackStack() }) }
+            composable(
+                Routes.FIND_TASKS,
+                arguments = listOf(
+                    androidx.navigation.navArgument("text") {
+                        type = androidx.navigation.NavType.StringType
+                        defaultValue = ""
+                    },
+                ),
+            ) { entry ->
+                app.assistant.ui.assist.FindTasksScreen(entry.arguments?.getString("text").orEmpty(), onBack = { nav.popBackStack() })
+            }
             composable(Routes.OWED) { app.assistant.ui.life.OwedScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.SEARCH) {
                 app.assistant.ui.search.SearchScreen(onBack = { nav.popBackStack() }, onOpen = { route ->
@@ -374,6 +391,9 @@ internal fun isOpenableRoute(route: String): Boolean {
 
 private val OPENABLE = setOf(
     "today", "tasks", "plan", "money", "inbox", "ask", "share", "review", "settings", "goals", "subscriptions",
-    "weekplan", "weekahead", "search", "owed", "plans", "horizon", "trips", "orders", "people", "notes", "lists", "journal", "focus", "year", "vault", "body",
+    "weekplan", "weekahead", "search", "owed", "findtasks", "plans", "horizon", "trips", "orders", "people",
+    "notes", "lists", "journal", "focus", "year", "vault", "body",
 )
 private const val MAX_ROUTE = 2_000
+
+private const val FIND_TEXT_MAX = 6_000

@@ -59,7 +59,17 @@ data class GoalStepDto(val goal: String, val title: String, val size: String)
 @Serializable
 data class GoalBreakdownOutput(val summary: String = "", val steps: List<GoalStepDto>)
 
+/** One to-do found in the text; [whenHint] is TODAY, TOMORROW, THIS_WEEK or NONE. */
+@Serializable
+data class FoundTaskDto(val title: String, @kotlinx.serialization.SerialName("when") val whenHint: String)
+
+@Serializable
+data class TaskExtractOutput(val tasks: List<FoundTaskDto>)
+
 object OutputLimits {
+    const val MAX_FOUND_TASKS = 12
+    val WHEN_VALUES: Set<String> = setOf("TODAY", "TOMORROW", "THIS_WEEK", "NONE")
+
     const val MAX_STEPS = 40
     val STEP_SIZES: Set<String> = setOf("S", "M", "L")
 

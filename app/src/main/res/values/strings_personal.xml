@@ -216,4 +216,19 @@
     <string name="ondevice_cpu_old">This phone\'s processor is too old for the on-device model. Choose Cloud or Off above.</string>
     <string name="ondevice_low_ram">The on-device model needs at least 6 GB of RAM. Choose Cloud or Off above.</string>
     <string name="ondevice_engine_missing">The on-device engine is not part of this build. Choose Cloud or Off above.</string>
+    <string name="find_button_short">Find tasks</string>
+    <string name="find_caption">FIND TASKS IN ANY TEXT</string>
+    <string name="find_title">What needs doing?</string>
+    <string name="find_hint">Paste a message, email or meeting notes</string>
+    <string name="find_button">Find to-dos</string>
+    <string name="find_in_this">Find to-dos in this</string>
+    <string name="find_thinking">READING IT ON THIS PHONE…</string>
+    <string name="find_by_ai">%1$d FOUND · BY AI ON THIS PHONE</string>
+    <string name="find_by_rules">%1$d FOUND</string>
+    <string name="find_none">No to-dos found in this text.</string>
+    <string name="find_today">Today</string>
+    <string name="find_tomorrow">Tomorrow</string>
+    <string name="find_someday">No day</string>
+    <string name="find_add">Add %1$d to my tasks</string>
+    <string name="find_added">%1$d TASKS ADDED</string>
 </resources>

@@ -94,6 +94,9 @@ enum class PromptType {
 
     /** Plan ahead: break each goal into a few concrete steps, sized S, M or L. */
     GOAL_BREAKDOWN,
+
+    /** Find the to-dos in a message or note the User shared or pasted. */
+    TASK_EXTRACT,
 }
 
 enum class SuggestionResponse { ACCEPTED, DISMISSED, IGNORED }

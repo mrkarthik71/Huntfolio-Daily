@@ -61,6 +61,15 @@ sealed interface BreakdownAdvice {
     data class Unavailable(val reason: AdviceUnavailable) : BreakdownAdvice
 }
 
+/** To-dos the AI found in a text; [whenHint] is TODAY, TOMORROW, THIS_WEEK or NONE. */
+data class AdviceTask(val title: String, val whenHint: String)
+
+sealed interface ExtractAdvice {
+    data class Tasks(val tasks: List<AdviceTask>) : ExtractAdvice
+
+    data class Unavailable(val reason: AdviceUnavailable) : ExtractAdvice
+}
+
 /**
  * The single entry point features use for AI wording and judgment (task 30.2). It is called after the
  * rule-based result is shown, never throws and never blocks it; when AI is off it answers Unavailable
@@ -69,6 +78,9 @@ sealed interface BreakdownAdvice {
 interface Advisor {
     /** Breaks the goals in [facts] (items g1, g2…) into steps. AI off or any failure answers Unavailable. */
     suspend fun breakDownGoals(facts: ReviewFacts): BreakdownAdvice = BreakdownAdvice.Unavailable(AdviceUnavailable.DISABLED)
+
+    /** Finds to-dos in the text item "x1" of [facts]. AI off or any failure answers Unavailable. */
+    suspend fun findTasks(facts: ReviewFacts): ExtractAdvice = ExtractAdvice.Unavailable(AdviceUnavailable.DISABLED)
 
     suspend fun review(type: PromptType, facts: ReviewFacts): ReviewAdvice
 

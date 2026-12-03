@@ -64,6 +64,7 @@ class OutputValidator(private val restrictedAdvice: List<Regex>) {
             PromptType.ASSISTANT_ANSWER -> strictJson.decodeFromString(AssistantAnswerOutput.serializer(), json).let {
                 review(it.summary, it.suggestions, type, context)
             }
+            PromptType.TASK_EXTRACT -> extract(strictJson.decodeFromString(TaskExtractOutput.serializer(), json), context)
             PromptType.GOAL_BREAKDOWN -> breakdown(strictJson.decodeFromString(GoalBreakdownOutput.serializer(), json), context)
             PromptType.MAIL_CLASSIFIER -> mail(strictJson.decodeFromString(MailClassifierOutput.serializer(), json), context)
             PromptType.SMS_FALLBACK_PARSER -> sms(strictJson.decodeFromString(SmsFallbackOutput.serializer(), json), context)
@@ -91,6 +92,17 @@ class OutputValidator(private val restrictedAdvice: List<Regex>) {
         checkText(summary, OutputLimits.MAX_SUMMARY, ctx)?.let { return Outcome.Err(it) }
         suggestionError(suggestions, ctx)?.let { return Outcome.Err(it) }
         return Outcome.Ok(ValidatedOutput.Review(type, summary, suggestions))
+    }
+
+    @Suppress("ReturnCount") // a validator rejects at the first failing rule
+    private fun extract(dto: TaskExtractOutput, ctx: OutputContext): Outcome<ValidatedOutput, OutputError> {
+        if (dto.tasks.size > OutputLimits.MAX_FOUND_TASKS) return Outcome.Err(OutputError.TOO_LONG)
+        for (t in dto.tasks) {
+            if (t.whenHint !in OutputLimits.WHEN_VALUES) return Outcome.Err(OutputError.OUT_OF_RANGE)
+            if (t.title.isBlank()) return Outcome.Err(OutputError.MALFORMED)
+            checkText(t.title, OutputLimits.MAX_ONE_LINE, ctx)?.let { return Outcome.Err(it) }
+        }
+        return Outcome.Ok(ValidatedOutput.Extract(dto))
     }
 
     @Suppress("ReturnCount") // a validator rejects at the first failing rule
@@ -166,6 +178,7 @@ sealed interface ValidatedOutput {
     data class Review(val type: PromptType, val summary: String, val suggestions: List<SuggestionDto>) : ValidatedOutput
     data class Mail(val output: MailClassifierOutput) : ValidatedOutput
     data class Breakdown(val output: GoalBreakdownOutput) : ValidatedOutput
+    data class Extract(val output: TaskExtractOutput) : ValidatedOutput
     data class Sms(val output: SmsFallbackOutput) : ValidatedOutput
 }
 
@@ -187,6 +200,7 @@ object OutputSerializer {
         }
         is ValidatedOutput.Mail -> strictJson.encodeToString(MailClassifierOutput.serializer(), output.output)
         is ValidatedOutput.Breakdown -> strictJson.encodeToString(GoalBreakdownOutput.serializer(), output.output)
+        is ValidatedOutput.Extract -> strictJson.encodeToString(TaskExtractOutput.serializer(), output.output)
         is ValidatedOutput.Sms -> strictJson.encodeToString(SmsFallbackOutput.serializer(), output.output)
     }
 }

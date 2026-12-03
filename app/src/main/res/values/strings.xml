@@ -183,4 +183,12 @@
     <string name="ask_ai_eyebrow">APEX</string>
     <string name="ask_ai_thinking">Thinking…</string>
     <string name="ask_ai_unavailable">I can answer that once Cloud AI is on (Settings › AI, Gemini key). Meanwhile, try one of these.</string>
+    <string name="donext_caption">DO NEXT</string>
+    <string name="donext_done">Done</string>
+    <string name="donext_skip">Not now</string>
+    <string name="donext_why_overdue">It is overdue.</string>
+    <string name="donext_why_due">It is due today.</string>
+    <string name="donext_why_quick">A quick one for the %1$d min you have free.</string>
+    <string name="donext_why_fits">It fits in the %1$d min before your next event.</string>
+    <string name="donext_why_priority">Your top priority for today.</string>
 </resources>

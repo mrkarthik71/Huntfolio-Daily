@@ -136,7 +136,7 @@ private fun Empty(text: String) = Text(text, style = MaterialTheme.typography.bo
 // ---------------------------------------------------------------- Notes
 
 @Composable
-fun NotesScreen(onBack: () -> Unit, viewModel: PersonalViewModel = hiltViewModel()) {
+fun NotesScreen(onBack: () -> Unit, viewModel: PersonalViewModel = hiltViewModel(), onFindTasks: ((String) -> Unit)? = null) {
     val notes by viewModel.notes.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var editing by remember { mutableStateOf<Note?>(null) }
@@ -165,12 +165,12 @@ fun NotesScreen(onBack: () -> Unit, viewModel: PersonalViewModel = hiltViewModel
         NoteSheet(editing, onDismiss = {
             adding = false
             editing = null
-        }, viewModel)
+        }, viewModel, onFindTasks)
     }
 }
 
 @Composable
-private fun NoteSheet(note: Note?, onDismiss: () -> Unit, viewModel: PersonalViewModel) {
+private fun NoteSheet(note: Note?, onDismiss: () -> Unit, viewModel: PersonalViewModel, onFindTasks: ((String) -> Unit)?) {
     var title by rememberSaveable { mutableStateOf(note?.title.orEmpty()) }
     var body by rememberSaveable { mutableStateOf(note?.body.orEmpty()) }
     var pinned by rememberSaveable { mutableStateOf(note?.pinned ?: false) }
@@ -182,6 +182,12 @@ private fun NoteSheet(note: Note?, onDismiss: () -> Unit, viewModel: PersonalVie
             viewModel.saveNote(note?.id ?: 0, title, body, pinned)
             onDismiss()
         }, enabled = title.isNotBlank() || body.isNotBlank())
+        if (onFindTasks != null && (title.isNotBlank() || body.isNotBlank())) {
+            TextButton(onClick = {
+                onDismiss()
+                onFindTasks(listOf(title, body).filter { it.isNotBlank() }.joinToString("\n"))
+            }) { Text(stringResource(R.string.find_in_this)) }
+        }
         if (note != null) {
             TextButton(onClick = {
                 viewModel.deleteNote(note.id)

@@ -99,4 +99,5 @@ private val PERSONAL_SHORTCUTS = listOf(
     R.string.trips_button to Routes.TRIPS,
     R.string.orders_button to Routes.ORDERS,
     R.string.owed_button to Routes.OWED,
+    R.string.find_button_short to "findtasks",
 )
