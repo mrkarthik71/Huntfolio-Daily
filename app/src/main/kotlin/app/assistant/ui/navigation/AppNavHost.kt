@@ -67,6 +67,8 @@ object Routes {
     const val WEEK_AHEAD = "weekahead"
     const val SEARCH = "search"
     const val OWED = "owed"
+    const val STUDY = "study"
+    const val TIMETABLE = "timetable"
     const val FIND_TASKS = "findtasks?text={text}"
 
     fun findTasks(text: String) = "findtasks?text=" + android.net.Uri.encode(text.take(FIND_TEXT_MAX))
@@ -189,6 +191,7 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                             )
                         }
                         app.assistant.ui.today.DoNextPanel()
+                        app.assistant.ui.study.StudyTodayPanel(onOpen = { nav.navigate(Routes.STUDY) })
                         app.assistant.ui.today.HorizonTodayPanel(onOpenPlanner = { nav.navigate(Routes.HORIZON) }, onOpenPlans = { nav.navigate(Routes.PLANS) })
                         app.assistant.ui.settings.ConnectSourcesPanel(onOpen = { source -> sourceRoute(source)?.let(nav::navigate) })
                         app.assistant.ui.health.BodyTiles()
@@ -252,6 +255,10 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                 app.assistant.ui.assist.FindTasksScreen(entry.arguments?.getString("text").orEmpty(), onBack = { nav.popBackStack() })
             }
             composable(Routes.OWED) { app.assistant.ui.life.OwedScreen(onBack = { nav.popBackStack() }) }
+            composable(Routes.STUDY) {
+                app.assistant.ui.study.StudyScreen(onBack = { nav.popBackStack() }, onOpenTimetable = { nav.navigate(Routes.TIMETABLE) })
+            }
+            composable(Routes.TIMETABLE) { app.assistant.ui.study.TimetableScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.SEARCH) {
                 app.assistant.ui.search.SearchScreen(onBack = { nav.popBackStack() }, onOpen = { route ->
                     if (route in TABS.map { it.route }) {
@@ -392,7 +399,7 @@ internal fun isOpenableRoute(route: String): Boolean {
 private val OPENABLE = setOf(
     "today", "tasks", "plan", "money", "inbox", "ask", "share", "review", "settings", "goals", "subscriptions",
     "weekplan", "weekahead", "search", "owed", "findtasks", "plans", "horizon", "trips", "orders", "people",
-    "notes", "lists", "journal", "focus", "year", "vault", "body",
+    "notes", "lists", "journal", "focus", "year", "vault", "body", "study", "timetable",
 )
 private const val MAX_ROUTE = 2_000
 

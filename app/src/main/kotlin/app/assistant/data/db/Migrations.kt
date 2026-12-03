@@ -337,3 +337,21 @@ private val V15_SQL = listOf(
     "CREATE TABLE IF NOT EXISTS `iou` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `person` TEXT NOT NULL, `amount_paise` INTEGER NOT NULL, `they_owe` INTEGER NOT NULL, `note` TEXT NOT NULL, `created_on` TEXT NOT NULL, `settled_on` TEXT)",
     "CREATE INDEX IF NOT EXISTS `index_iou_person` ON `iou` (`person`)",
 )
+
+val MIGRATION_15_16: Migration = object : Migration(15, 16) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        V16_SQL.forEach(db::execSQL)
+    }
+}
+
+private val V16_SQL = listOf(
+    "CREATE TABLE IF NOT EXISTS `study_plan` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+        "`start_on` TEXT NOT NULL, `exam_on` TEXT NOT NULL, `minutes_per_day` INTEGER NOT NULL, `subjects` TEXT NOT NULL, `daily` TEXT NOT NULL, " +
+        "`daily_minutes` INTEGER NOT NULL, `review_day` INTEGER NOT NULL, `created_at` INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS `study_log` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `plan_id` INTEGER NOT NULL, `day` TEXT NOT NULL, " +
+        "`slot_key` TEXT NOT NULL, `subject` TEXT, `minutes` INTEGER NOT NULL)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS `index_study_log_plan_id_day_slot_key` ON `study_log` (`plan_id`, `day`, `slot_key`)",
+    "CREATE TABLE IF NOT EXISTS `class_slot` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `day_of_week` INTEGER NOT NULL, " +
+        "`start_min` INTEGER NOT NULL, `end_min` INTEGER NOT NULL, `title` TEXT NOT NULL, `place` TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS `index_class_slot_day_of_week` ON `class_slot` (`day_of_week`)",
+)
