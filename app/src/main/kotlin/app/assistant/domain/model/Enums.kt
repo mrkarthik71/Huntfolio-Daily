@@ -78,6 +78,9 @@ enum class NotificationType {
     /** Study plan: the daily study time, a class about to start, and the study timer's rounds and breaks. */
     STUDY,
 
+    /** A recharge, policy, PUC or document renewal coming up, or a vehicle service due. */
+    RENEWAL,
+
     /** Only where important dates are enabled (Requirement 68). */
     IMPORTANT_DATE,
 }

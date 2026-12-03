@@ -368,3 +368,27 @@ private val V17_SQL = listOf(
         "`started_at` INTEGER, `minutes` INTEGER NOT NULL, `round` INTEGER NOT NULL, `focus_min` INTEGER NOT NULL, `break_min` INTEGER NOT NULL, " +
         "`long_min` INTEGER NOT NULL, PRIMARY KEY(`id`))",
 )
+
+val MIGRATION_17_18: Migration = object : Migration(17, 18) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        V18_SQL.forEach(db::execSQL)
+    }
+}
+
+private val V18_SQL = listOf(
+    "CREATE TABLE IF NOT EXISTS `renewal` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+        "`due_on` TEXT NOT NULL, `amount_paise` INTEGER, `repeat_days` INTEGER, `lead_days` INTEGER NOT NULL, `note` TEXT NOT NULL, `vehicle_id` INTEGER)",
+    "CREATE TABLE IF NOT EXISTS `vehicle` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `bike` INTEGER NOT NULL, " +
+        "`reg_no` TEXT NOT NULL, `service_every_km` INTEGER NOT NULL, `service_every_months` INTEGER NOT NULL, `last_service_on` TEXT, `last_service_km` INTEGER)",
+    "CREATE TABLE IF NOT EXISTS `vehicle_log` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `vehicle_id` INTEGER NOT NULL, `on` TEXT NOT NULL, " +
+        "`kind` TEXT NOT NULL, `odometer_km` INTEGER, `amount_paise` INTEGER, `note` TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS `index_vehicle_log_vehicle_id` ON `vehicle_log` (`vehicle_id`)",
+    "CREATE TABLE IF NOT EXISTS `split_group` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `members` TEXT NOT NULL, " +
+        "`created_on` TEXT NOT NULL, `closed` INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS `split_expense` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `group_id` INTEGER NOT NULL, `title` TEXT NOT NULL, " +
+        "`payer` TEXT NOT NULL, `amount_paise` INTEGER NOT NULL, `on` TEXT NOT NULL, `shares` TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS `index_split_expense_group_id` ON `split_expense` (`group_id`)",
+    "CREATE TABLE IF NOT EXISTS `emergency_card` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `blood_group` TEXT NOT NULL, `allergies` TEXT NOT NULL, " +
+        "`conditions` TEXT NOT NULL, `medicines` TEXT NOT NULL, `contacts` TEXT NOT NULL, `doctor` TEXT NOT NULL, `insurance` TEXT NOT NULL, " +
+        "`notes` TEXT NOT NULL, `on_lock_screen` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+)

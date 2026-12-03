@@ -34,6 +34,7 @@ class LifeNotifications @Inject constructor(
     private val holdings: app.assistant.domain.port.HoldingStore,
     private val personal: app.assistant.domain.port.PersonalStore,
     private val study: app.assistant.domain.port.StudyStore,
+    private val upkeep: app.assistant.domain.port.UpkeepStore,
 ) {
     /** Null means there is nothing to say any more (done, deleted or switched off). */
     suspend fun content(row: QueuedAlarm): NotificationContent? = when (row.type) {
@@ -46,6 +47,7 @@ class LifeNotifications @Inject constructor(
         NotificationType.DELIVERY -> delivery(row.refKey)
         NotificationType.KEEP_IN_TOUCH -> touch()
         NotificationType.STUDY -> studyContent(row.refKey)
+        NotificationType.RENEWAL -> renewalContent(row.refKey)
         NotificationType.WEEKLY_PLAN -> NotificationContent(
             context.getString(R.string.week_notif_title),
             context.getString(R.string.week_notif_text),
@@ -157,7 +159,34 @@ class LifeNotifications @Inject constructor(
         const val ORDER_PARTS = 4
         const val TOUCH_NAMES = 4
         const val STUDY_PARTS = 3
+        const val SERVICE_PARTS = 4
         const val MIN_PER_HOUR = 60
+    }
+
+    private suspend fun renewalContent(ref: String): NotificationContent? =
+        app.assistant.domain.engine.upkeep.RenewalRules.parseRef(ref)?.let { (id, due, _) -> renewContent(id, due) } ?: serviceContent(ref)
+
+    private suspend fun renewContent(id: Long, due: java.time.LocalDate): NotificationContent? {
+        val r = upkeep.renewals().first().firstOrNull { it.id == id && it.dueOn == due } ?: return null
+        val days = java.time.temporal.ChronoUnit.DAYS.between(time.today(), due).toInt()
+        val whenText = when {
+            days <= 0 -> context.getString(R.string.date_when_today)
+            days == 1 -> context.getString(R.string.date_when_tomorrow)
+            else -> context.getString(R.string.date_when_in_days, days)
+        }
+        val amount = r.amount?.let { app.assistant.domain.format.MoneyFormatter.format(it) }
+        return NotificationContent(context.getString(R.string.renew_notif_title, r.title, whenText), amount ?: r.note, "renewals")
+    }
+
+    private suspend fun serviceContent(ref: String): NotificationContent? {
+        val p = ref.split(':').takeIf { it.size == SERVICE_PARTS && it[0] == "service" } ?: return null
+        val v = upkeep.vehicles().first().firstOrNull { it.id == p[1].toLongOrNull() } ?: return null
+        val due = runCatching { java.time.LocalDate.parse(p[2]) }.getOrNull() ?: return null
+        return NotificationContent(
+            context.getString(R.string.service_notif_title, v.name),
+            context.getString(R.string.service_notif_text, java.time.format.DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(due)),
+            "vehicles",
+        )
     }
 
     private suspend fun studyContent(ref: String): NotificationContent? {

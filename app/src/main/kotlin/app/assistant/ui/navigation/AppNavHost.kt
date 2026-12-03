@@ -68,6 +68,12 @@ object Routes {
     const val SEARCH = "search"
     const val OWED = "owed"
     const val STUDY = "study"
+    const val RENEWALS = "renewals?text={text}"
+    const val VEHICLES = "vehicles"
+    const val SPLIT = "split"
+    const val EMERGENCY = "emergency"
+
+    fun renewals(text: String = "") = "renewals?text=" + android.net.Uri.encode(text.take(FIND_TEXT_MAX))
     const val TIMETABLE = "timetable"
     const val POMODORO = "pomodoro?subject={subject}"
 
@@ -217,7 +223,7 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
             ) { entry ->
                 app.assistant.ui.share.ShareScreen(entry.arguments?.getString("text").orEmpty(), onDone = {
                     if (!nav.popBackStack()) nav.navigate(Routes.TODAY)
-                }, onFindTasks = { t -> nav.navigate(Routes.findTasks(t)) })
+                }, onFindTasks = { t -> nav.navigate(Routes.findTasks(t)) }, onRenewal = { t -> nav.navigate(Routes.renewals(t)) })
             }
             composable(
                 Routes.ASK_VOICE,
@@ -265,6 +271,20 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                     onOpenTimer = { nav.navigate(Routes.pomodoro(it)) },
                 )
             }
+            composable(
+                Routes.RENEWALS,
+                arguments = listOf(
+                    androidx.navigation.navArgument("text") {
+                        type = androidx.navigation.NavType.StringType
+                        defaultValue = ""
+                    },
+                ),
+            ) { entry -> app.assistant.ui.upkeep.RenewalsScreen(onBack = { nav.popBackStack() }, initialText = entry.arguments?.getString("text").orEmpty()) }
+            composable(Routes.VEHICLES) {
+                app.assistant.ui.upkeep.VehiclesScreen(onBack = { nav.popBackStack() }, onOpenRenewals = { nav.navigate(Routes.renewals()) })
+            }
+            composable(Routes.SPLIT) { app.assistant.ui.upkeep.SplitScreen(onBack = { nav.popBackStack() }) }
+            composable(Routes.EMERGENCY) { app.assistant.ui.upkeep.EmergencyScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.TIMETABLE) { app.assistant.ui.study.TimetableScreen(onBack = { nav.popBackStack() }) }
             composable(
                 Routes.POMODORO,
@@ -417,7 +437,7 @@ internal fun isOpenableRoute(route: String): Boolean {
 private val OPENABLE = setOf(
     "today", "tasks", "plan", "money", "inbox", "ask", "share", "review", "settings", "goals", "subscriptions",
     "weekplan", "weekahead", "search", "owed", "findtasks", "plans", "horizon", "trips", "orders", "people",
-    "notes", "lists", "journal", "focus", "year", "vault", "body", "study", "timetable", "pomodoro",
+    "notes", "lists", "journal", "focus", "year", "vault", "body", "study", "timetable", "pomodoro", "renewals", "vehicles", "split", "emergency",
 )
 private const val MAX_ROUTE = 2_000
 

@@ -63,6 +63,9 @@ class ShareViewModel @Inject constructor(
     private val _saved = MutableStateFlow<ShareTarget?>(null)
     val saved: StateFlow<ShareTarget?> = _saved.asStateFlow()
 
+    /** True when the text names a recharge or plan expiry the Renewals screen can read. */
+    fun looksLikeRenewal(text: String): Boolean = app.assistant.domain.engine.upkeep.RechargeText.find(text, time.today()) != null
+
     fun save(text: String, target: ShareTarget) {
         val body = text.trim().take(MemoryRepository.MAX_LENGTH)
         if (body.isEmpty()) return
@@ -101,7 +104,13 @@ class ShareViewModel @Inject constructor(
 
 /** What to do with text shared into Apex: a task, a memory note or a reminder. */
 @Composable
-fun ShareScreen(text: String, onDone: () -> Unit, viewModel: ShareViewModel = hiltViewModel(), onFindTasks: ((String) -> Unit)? = null) {
+fun ShareScreen(
+    text: String,
+    onDone: () -> Unit,
+    viewModel: ShareViewModel = hiltViewModel(),
+    onFindTasks: ((String) -> Unit)? = null,
+    onRenewal: ((String) -> Unit)? = null,
+) {
     val saved by viewModel.saved.collectAsStateWithLifecycle()
     var target by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(ShareTarget.TASK) }
     Column(Modifier.fillMaxSize().consoleGround().statusBarsPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -126,6 +135,17 @@ fun ShareScreen(text: String, onDone: () -> Unit, viewModel: ShareViewModel = hi
             app.assistant.ui.designsystem.PillButton(
                 stringResource(R.string.find_in_this),
                 onClick = { onFindTasks(text) },
+                container = MaterialTheme.colorScheme.surfaceVariant,
+                content = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        val looksLikeRenewal = androidx.compose.runtime.remember(text) {
+            viewModel.looksLikeRenewal(text)
+        }
+        if (onRenewal != null && saved == null && looksLikeRenewal) {
+            app.assistant.ui.designsystem.PillButton(
+                stringResource(R.string.renew_from_share),
+                onClick = { onRenewal(text) },
                 container = MaterialTheme.colorScheme.surfaceVariant,
                 content = MaterialTheme.colorScheme.onSurface,
             )

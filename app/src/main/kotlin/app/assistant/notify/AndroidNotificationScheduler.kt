@@ -326,6 +326,7 @@ class AndroidNotificationScheduler @Inject constructor(
         NotificationType.DELIVERY -> "orders"
         NotificationType.KEEP_IN_TOUCH -> "people"
         NotificationType.STUDY -> "study"
+        NotificationType.RENEWAL -> "renewals"
         else -> "today"
     }
 

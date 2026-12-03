@@ -81,6 +81,7 @@ class BillDueNotificationTest {
                     app.assistant.data.repo.RoomHoldingStore(provider),
                     app.assistant.data.repo.RoomPersonalStore(provider),
                     app.assistant.data.repo.RoomStudyStore(provider, time),
+                    app.assistant.data.repo.RoomUpkeepStore(provider),
                 )
             },
         )

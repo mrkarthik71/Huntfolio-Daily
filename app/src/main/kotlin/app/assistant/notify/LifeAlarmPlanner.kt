@@ -73,6 +73,7 @@ class LifeAlarmPlanner @Inject constructor(
     private val holdings: app.assistant.domain.port.HoldingStore,
     private val personal: app.assistant.domain.port.PersonalStore,
     private val study: app.assistant.domain.port.StudyStore,
+    private val upkeep: app.assistant.domain.port.UpkeepStore,
     private val armer: AlarmArmer,
 ) : LifeAlarms {
 
@@ -118,6 +119,12 @@ class LifeAlarmPlanner @Inject constructor(
             reflection.running()?.let { mapOf(LifeRefs.focus(it.id) to it.startedAt.plus(Duration.ofMinutes(it.plannedMinutes.toLong()))) } ?: emptyMap()
         }
         plan(NotificationType.STUDY, NotificationType.STUDY in s.enabledTypes) { StudyAlarms.wanted(study, today, zone, now) }
+        plan(NotificationType.RENEWAL, NotificationType.RENEWAL in s.enabledTypes) {
+            val until = today.plusDays(1)
+            val renewals = app.assistant.domain.engine.upkeep.RenewalRules.alerts(upkeep.renewals().first(), today, until)
+            val service = app.assistant.domain.engine.upkeep.VehicleRules.alerts(upkeep.vehicles().first(), upkeep.vehicleLogs().first(), today, until)
+            (renewals + service).associate { it.refKey to at(it.on, morning, zone, now) }
+        }
         armer.arm(alarms.earliest())
     }
 

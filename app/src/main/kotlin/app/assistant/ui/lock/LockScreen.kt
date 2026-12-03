@@ -46,6 +46,7 @@ fun LockScreen(state: LockState, onUnlock: () -> Unit, onOpenSecuritySettings: (
                 Button(onClick = onUnlock, enabled = state != LockState.UNLOCKING) {
                     Text(stringResource(R.string.lock_unlock))
                 }
+                app.assistant.ui.upkeep.EmergencyOnLock()
             }
         }
     }

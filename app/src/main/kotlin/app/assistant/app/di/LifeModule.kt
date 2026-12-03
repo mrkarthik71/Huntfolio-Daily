@@ -109,6 +109,9 @@ abstract class LifeBindingsModule {
     abstract fun personalStore(impl: app.assistant.data.repo.RoomPersonalStore): app.assistant.domain.port.PersonalStore
 
     @Binds
+    abstract fun upkeepStore(impl: app.assistant.data.repo.RoomUpkeepStore): app.assistant.domain.port.UpkeepStore
+
+    @Binds
     abstract fun studyStore(impl: app.assistant.data.repo.RoomStudyStore): app.assistant.domain.port.StudyStore
 
     @Binds
