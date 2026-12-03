@@ -30,7 +30,8 @@ data class AppSettings(
     /** Minutes before a timed Calendar_Event's start at which its reminder is shown (Requirement 24, 0 to 120). */
     val eventLeadTime: Duration = Duration.ofMinutes(15),
     /** AI_Mode. None at first launch, so a fresh install never contacts a provider (Requirement 42.4). */
-    val aiMode: AiMode = AiMode.NONE,
+    /** On this phone by default: free and private; until a model is downloaded it behaves like AI off. */
+    val aiMode: AiMode = AiMode.ON_DEVICE,
     /** AI_Monthly_Cap in paise. 0 means no cap set; Cloud is refused until it is positive (Requirement 45.1). */
     val aiMonthlyCapPaise: Long = 0,
     /** Per-Prompt_Type Cloud model name; a missing entry uses the adapter's default model (Requirement 42.3). */

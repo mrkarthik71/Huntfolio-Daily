@@ -18,8 +18,13 @@ import javax.inject.Singleton
  * reported true there by its [CloudKeySource].
  */
 @Singleton
-class SettingsAiConfig @Inject constructor(private val settings: SettingsStore, private val keySource: CloudKeySource) : AiConfig {
-    override suspend fun mode(): AiMode = settings.current().aiMode
+class SettingsAiConfig @Inject constructor(
+    private val settings: SettingsStore,
+    private val keySource: CloudKeySource,
+    private val onDevice: app.assistant.domain.port.OnDeviceModels,
+) : AiConfig {
+    /** On this phone with no model downloaded yet behaves exactly like AI off: rules only, nothing logged. */
+    override suspend fun mode(): AiMode = settings.current().aiMode.let { if (it == AiMode.ON_DEVICE && !onDevice.isReady()) AiMode.NONE else it }
 
     override suspend fun capPaise(): Long = settings.current().aiMonthlyCapPaise
 

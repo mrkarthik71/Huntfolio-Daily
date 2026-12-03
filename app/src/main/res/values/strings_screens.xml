@@ -28,7 +28,7 @@
     <string name="health_permission_missing">A permission a feature needs was revoked.</string>
     <string name="health_notification_access">Notification access was turned off, so app notifications can\'t be read.</string>
     <string name="health_mailbox">Your mailbox login was rejected. Reconnect it in Mail settings.</string>
-    <string name="ai_mode_body">Off until you turn it on. Your plan and reviews work without AI; AI only rewords them.</string>
+    <string name="ai_mode_body">On this phone is the default: free, private and offline once the model is downloaded. Your plan and reviews work without AI; AI only rewords and sorts.</string>
     <string name="ai_cap_label">Cap in ₹ per month</string>
     <string name="ai_cap_save">Save cap</string>
     <string name="ai_title">AI advice</string>
@@ -48,5 +48,5 @@
     <string name="ai_ondevice_ready">On-device model ready.</string>
     <string name="ai_mode_off">Off</string>
     <string name="ai_mode_cloud">Cloud</string>
-    <string name="ai_mode_ondevice">On device</string>
+    <string name="ai_mode_ondevice">On this phone</string>
 </resources>

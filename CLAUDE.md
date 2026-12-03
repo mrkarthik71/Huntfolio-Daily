@@ -4,7 +4,8 @@ Spec: `.kiro/specs/personal-assistant-android/` (requirements.md, design.md, tas
 
 ## Stack (fixed)
 - Kotlin, Jetpack Compose, Material 3, Hilt, Room + SQLCipher (`net.zetetic:sqlcipher-android`), key wrapped by the Android Keystore.
-- WorkManager for deferrable jobs, AlarmManager for exact reminders, Proto DataStore for settings, Retrofit/OkHttp for AI.
+- WorkManager for deferrable jobs, AlarmManager for exact reminders, Proto DataStore for settings, Retrofit/OkHttp for Cloud AI.
+- On-device AI (the default AI_Mode): llama.cpp as a pinned git submodule at `app/src/main/cpp/llama.cpp`, JNI bridge `app/src/main/cpp/apex_llm.cpp`, arm64-v8a only, NDK 27.2.12479018, CMake 3.22.1. Clone with `git submodule update --init`. The model (GGUF) is downloaded by the user from Settings › AI; until then On device behaves like AI off.
 - JUnit 5 + kotest-property + Robolectric for tests. Konsist architecture tests. detekt + ktlint.
 - Single Gradle module `:app`; packages `ui`, `domain`, `data`, `ingest`, `parse`, `ai`, `notify`, `security`, `app`.
 - minSdk 26, targetSdk 35, compileSdk 36. AGP 8.13, Kotlin 2.2, Gradle 8.14.3.
@@ -48,7 +49,7 @@ Spec: `.kiro/specs/personal-assistant-android/` (requirements.md, design.md, tas
 - Release verification: `.\gradlew.bat :app:verifyReadOnlyPermissions :app:verifyVersionCode`
 
 ## Open decisions (do not guess; ask)
-Cloud AI vendor and cap, mail access method (IMAP app password vs Google sign-in), first banks/UPI apps, APK vs Play, Hindi/Tamil.
+Cloud AI vendor and cap (On device is the default; Cloud is optional), mail access method (IMAP app password vs Google sign-in), first banks/UPI apps, APK vs Play, Hindi/Tamil.
 
 ## graphify
 

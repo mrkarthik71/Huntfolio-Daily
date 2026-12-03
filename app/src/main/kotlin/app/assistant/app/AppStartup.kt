@@ -48,10 +48,12 @@ class AppStartup @Inject constructor(
     private val reminders: app.assistant.domain.port.ReminderScheduler,
     @param:ApplicationContext private val context: Context,
     @param:ApplicationScope private val scope: CoroutineScope,
+    private val settings: app.assistant.domain.port.SettingsStore,
 ) {
     fun run() {
         // Channels need no store, so they are created immediately.
         notifier.createChannels()
+        scope.launch { makeOnDeviceDefaultOnce() }
         scope.launch {
             withContext(dispatchers.io) {
                 // Finish an interrupted restore before the store is opened (Requirement 60.7).
@@ -114,5 +116,25 @@ class AppStartup @Inject constructor(
                 }
             }
             .launchIn(scope)
+    }
+
+    /**
+     * On this phone became the default AI. An install that still has AI off is switched once; one that
+     * chose Cloud keeps it, and a later choice of Off is never overridden.
+     */
+    private suspend fun makeOnDeviceDefaultOnce() {
+        val prefs = context.getSharedPreferences(MIGRATIONS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_ONDEVICE_DEFAULT, false)) return
+        runCatching {
+            if (settings.current().aiMode == app.assistant.domain.model.AiMode.NONE) {
+                settings.update { it.copy(aiMode = app.assistant.domain.model.AiMode.ON_DEVICE) }
+            }
+            prefs.edit().putBoolean(KEY_ONDEVICE_DEFAULT, true).apply()
+        }
+    }
+
+    private companion object {
+        const val MIGRATIONS = "one_time_migrations"
+        const val KEY_ONDEVICE_DEFAULT = "ondevice_default_v1"
     }
 }

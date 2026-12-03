@@ -73,12 +73,29 @@ android {
         warning += "MissingTranslation"
     }
     namespace = "app.assistant"
+    // On-device AI: llama.cpp (app/src/main/cpp/llama.cpp, a pinned git submodule) and its JNI bridge.
+    ndkVersion = "27.2.12479018"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
 
     defaultConfig {
         applicationId = appId
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Phones only: the model needs a 64-bit ARM CPU with 6 GB+ RAM.
+        ndk { abiFilters += "arm64-v8a" }
+        externalNativeBuild {
+            cmake {
+                // Always optimised: an unoptimised engine is far too slow to run a model, even in debug builds.
+                arguments += listOf("-DANDROID_STL=c++_shared", "-DCMAKE_BUILD_TYPE=Release")
+                cppFlags += listOf("-O3")
+            }
+        }
 
         // @bool/phase_* resources gate manifest components of each phase (android:enabled).
         phaseFlags.forEach { (name, enabled) ->

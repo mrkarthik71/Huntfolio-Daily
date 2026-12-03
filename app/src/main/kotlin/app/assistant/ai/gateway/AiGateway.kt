@@ -95,7 +95,7 @@ class AiGateway(
             is Outcome.Err -> return Outcome.Err(AiFailure.TRANSPORT)
         }
         val raw = try {
-            withTimeout(TIMEOUT_MS) { provider().complete(request) }
+            withTimeout(if (mode == AiMode.ON_DEVICE) ON_DEVICE_TIMEOUT_MS else TIMEOUT_MS) { provider().complete(request) }
         } catch (_: TimeoutCancellationException) {
             audit.markAiResult(auditId, time.now(), success = false)
             return Outcome.Err(AiFailure.TIMEOUT)
@@ -134,5 +134,8 @@ class AiGateway(
     companion object {
         const val MAX_ATTEMPTS = 3
         const val TIMEOUT_MS = 30_000L
+
+        /** The phone reads the prompt and writes the answer itself, which takes longer than a server. */
+        const val ON_DEVICE_TIMEOUT_MS = 120_000L
     }
 }

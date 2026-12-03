@@ -254,4 +254,22 @@
     <string name="calendar_readout">அடுத்த 7 நாட்களில் %1$d நிகழ்வுகள் · கடைசியாக %2$s க்குப் படித்தது</string>
     <string name="calendar_readout_pending">அடுத்த 7 நாட்களில் %1$d நிகழ்வுகள். உங்கள் நாள்காட்டிகளைப் படிக்கிறது…</string>
     <string name="calendar_read_again">மீண்டும் படி</string>
+    <string name="ondevice_header">இந்த ஃபோனில் · இலவசம், தனிப்பட்டது</string>
+    <string name="ondevice_explain">ஒருமுறை மாடலைப் பதிவிறக்கினால் Apex இன் AI இந்த ஃபோனிலேயே இயங்கும்: இலவசம், இணையம் இல்லாமலும், உங்களைப் பற்றி எதுவும் ஃபோனை விட்டு வெளியேறாது. அதுவரை Apex தன் விதிகளைப் பயன்படுத்தும்.</string>
+    <string name="ondevice_recommended">பரிந்துரைக்கப்பட்டது</string>
+    <string name="ondevice_model_size">%1$d MB பதிவிறக்கம் · %2$d GB RAM தேவை</string>
+    <string name="ondevice_download">பதிவிறக்கு</string>
+    <string name="ondevice_switch">இந்த மாடலுக்கு மாறு</string>
+    <string name="ondevice_wifi_only">Wi-Fi இல் மட்டும் பதிவிறக்கு</string>
+    <string name="ondevice_downloading">%1$s பதிவிறக்குகிறது · %2$d%%</string>
+    <string name="ondevice_downloading_body">இந்தத் திரையை விட்டுச் செல்லலாம்; பதிவிறக்கம் தொடரும், இணைப்பு துண்டித்தால் மீண்டும் தொடங்கும்.</string>
+    <string name="ondevice_cancel">பதிவிறக்கத்தை ரத்து செய்</string>
+    <string name="ondevice_failed">பதிவிறக்கம் முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
+    <string name="ondevice_ready">%1$s இந்த ஃபோனில் தயார்</string>
+    <string name="ondevice_ready_body">AI பதில்கள் இந்த ஃபோனிலேயே உருவாகின்றன. சிறிது நேரம் கழித்து வரும் முதல் பதில், மாடல் ஏறும்போது சில விநாடிகள் கூடுதலாக எடுக்கும்.</string>
+    <string name="ondevice_delete">மாடலை நீக்கு</string>
+    <string name="ondevice_no_arm64">இந்த ஃபோனின் செயலியால் ஆன்-டிவைஸ் மாடலை இயக்க முடியாது. மேலே Cloud அல்லது Off ஐத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="ondevice_cpu_old">இந்த ஃபோனின் செயலி ஆன்-டிவைஸ் மாடலுக்குப் பழையது. மேலே Cloud அல்லது Off ஐத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="ondevice_low_ram">ஆன்-டிவைஸ் மாடலுக்குக் குறைந்தது 6 GB RAM தேவை. மேலே Cloud அல்லது Off ஐத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="ondevice_engine_missing">ஆன்-டிவைஸ் இயந்திரம் இந்த பில்டில் இல்லை. மேலே Cloud அல்லது Off ஐத் தேர்ந்தெடுக்கவும்.</string>
 </resources>

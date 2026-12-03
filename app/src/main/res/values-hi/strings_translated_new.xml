@@ -254,4 +254,22 @@
     <string name="calendar_readout">अगले 7 दिनों में %1$d इवेंट · आख़िरी बार %2$s पर पढ़ा</string>
     <string name="calendar_readout_pending">अगले 7 दिनों में %1$d इवेंट। आपके कैलेंडर पढ़े जा रहे हैं…</string>
     <string name="calendar_read_again">फिर से पढ़ें</string>
+    <string name="ondevice_header">इसी फ़ोन पर · मुफ़्त और निजी</string>
+    <string name="ondevice_explain">एक बार मॉडल डाउनलोड करें और Apex का AI इसी फ़ोन पर चलेगा: मुफ़्त, बिना इंटरनेट के, और आपकी कोई जानकारी फ़ोन से बाहर नहीं जाती। तब तक Apex अपने नियमों से काम करता है।</string>
+    <string name="ondevice_recommended">सुझाया गया</string>
+    <string name="ondevice_model_size">%1$d MB डाउनलोड · %2$d GB RAM चाहिए</string>
+    <string name="ondevice_download">डाउनलोड करें</string>
+    <string name="ondevice_switch">इस मॉडल पर जाएँ</string>
+    <string name="ondevice_wifi_only">सिर्फ़ Wi-Fi पर डाउनलोड करें</string>
+    <string name="ondevice_downloading">%1$s डाउनलोड हो रहा है · %2$d%%</string>
+    <string name="ondevice_downloading_body">आप यह स्क्रीन छोड़ सकते हैं; डाउनलोड चलता रहेगा और कनेक्शन टूटने पर फिर शुरू होगा।</string>
+    <string name="ondevice_cancel">डाउनलोड रद्द करें</string>
+    <string name="ondevice_failed">डाउनलोड पूरा नहीं हुआ। कनेक्शन जाँचकर फिर कोशिश करें।</string>
+    <string name="ondevice_ready">%1$s इस फ़ोन पर तैयार है</string>
+    <string name="ondevice_ready_body">AI जवाब इसी फ़ोन पर बनते हैं। कुछ देर बाद पहला जवाब मॉडल लोड होने के कारण कुछ सेकंड ज़्यादा लेता है।</string>
+    <string name="ondevice_delete">मॉडल मिटाएँ</string>
+    <string name="ondevice_no_arm64">इस फ़ोन का प्रोसेसर ऑन-डिवाइस मॉडल नहीं चला सकता। ऊपर Cloud या Off चुनें।</string>
+    <string name="ondevice_cpu_old">इस फ़ोन का प्रोसेसर ऑन-डिवाइस मॉडल के लिए पुराना है। ऊपर Cloud या Off चुनें।</string>
+    <string name="ondevice_low_ram">ऑन-डिवाइस मॉडल को कम से कम 6 GB RAM चाहिए। ऊपर Cloud या Off चुनें।</string>
+    <string name="ondevice_engine_missing">ऑन-डिवाइस इंजन इस बिल्ड में नहीं है। ऊपर Cloud या Off चुनें।</string>
 </resources>

@@ -6,9 +6,6 @@ import app.assistant.ai.cloud.OpenAiCompatibleProvider
 import app.assistant.ai.gateway.AiGateway
 import app.assistant.ai.gateway.CapGovernor
 import app.assistant.ai.ondevice.OnDeviceAiProvider
-import app.assistant.ai.ondevice.OnDeviceAvailability
-import app.assistant.ai.ondevice.OnDeviceRuntime
-import app.assistant.ai.ondevice.OnDeviceUnavailable
 import app.assistant.ai.output.OutputValidator
 import app.assistant.ai.payload.SummaryBuilder
 import app.assistant.data.ai.AndroidConnectivity
@@ -122,13 +119,12 @@ abstract class AiModule {
 
         @Provides
         @Singleton
-        fun onDeviceProvider(): OnDeviceAiProvider {
-            // No on-device runtime is bundled yet; availability reports MODEL_NOT_PRESENT so the
-            // feature shows the rule-based result and never attempts a Cloud fallback.
-            val availability = OnDeviceAvailability { OnDeviceUnavailable.MODEL_NOT_PRESENT }
-            val runtime = OnDeviceRuntime { _, _ -> error("on-device runtime not bundled") }
-            return OnDeviceAiProvider(availability, runtime)
-        }
+        fun onDeviceProvider(availability: app.assistant.ai.ondevice.LlamaAvailability, runtime: app.assistant.ai.ondevice.LlamaRuntime): OnDeviceAiProvider =
+            OnDeviceAiProvider(availability, runtime)
+
+        @Provides
+        @Singleton
+        fun onDeviceModels(impl: app.assistant.ai.ondevice.AndroidOnDeviceModels): app.assistant.domain.port.OnDeviceModels = impl
 
         @Provides
         @Singleton
