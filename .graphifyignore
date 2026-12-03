@@ -1,0 +1,2 @@
+# Third-party engine (git submodule): not part of Apex's own graph.
+app/src/main/cpp/llama.cpp/
