@@ -75,6 +75,9 @@ enum class NotificationType {
     /** Someone the User wants to keep in touch with is due. */
     KEEP_IN_TOUCH,
 
+    /** Study plan: the daily study time, a class about to start, and the study timer's rounds and breaks. */
+    STUDY,
+
     /** Only where important dates are enabled (Requirement 68). */
     IMPORTANT_DATE,
 }

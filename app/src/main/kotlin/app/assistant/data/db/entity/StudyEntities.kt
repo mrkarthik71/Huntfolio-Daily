@@ -19,6 +19,7 @@ data class StudyPlanEntity(
     @ColumnInfo(name = "daily_minutes") val dailyMinutes: Int,
     @ColumnInfo(name = "review_day") val reviewDay: Int,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "remind_minute", defaultValue = "-1") val remindMinute: Int = -1,
 )
 
 @Entity(tableName = "study_log", indices = [Index(value = ["plan_id", "day", "slot_key"], unique = true)])
@@ -39,4 +40,19 @@ data class ClassSlotEntity(
     @ColumnInfo(name = "end_min") val endMin: Int,
     val title: String,
     val place: String,
+)
+
+/** The one study timer (id 1), kept so a running Pomodoro survives the app being closed. */
+@Entity(tableName = "study_timer")
+data class StudyTimerEntity(
+    @PrimaryKey val id: Long = 1,
+    @ColumnInfo(name = "plan_id") val planId: Long?,
+    val subject: String,
+    val phase: String,
+    @ColumnInfo(name = "started_at") val startedAt: Long?,
+    val minutes: Int,
+    val round: Int,
+    @ColumnInfo(name = "focus_min") val focusMin: Int,
+    @ColumnInfo(name = "break_min") val breakMin: Int,
+    @ColumnInfo(name = "long_min") val longMin: Int,
 )

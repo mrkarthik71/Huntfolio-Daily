@@ -355,3 +355,16 @@ private val V16_SQL = listOf(
         "`start_min` INTEGER NOT NULL, `end_min` INTEGER NOT NULL, `title` TEXT NOT NULL, `place` TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS `index_class_slot_day_of_week` ON `class_slot` (`day_of_week`)",
 )
+
+val MIGRATION_16_17: Migration = object : Migration(16, 17) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        V17_SQL.forEach(db::execSQL)
+    }
+}
+
+private val V17_SQL = listOf(
+    "ALTER TABLE `study_plan` ADD COLUMN `remind_minute` INTEGER NOT NULL DEFAULT -1",
+    "CREATE TABLE IF NOT EXISTS `study_timer` (`id` INTEGER NOT NULL, `plan_id` INTEGER, `subject` TEXT NOT NULL, `phase` TEXT NOT NULL, " +
+        "`started_at` INTEGER, `minutes` INTEGER NOT NULL, `round` INTEGER NOT NULL, `focus_min` INTEGER NOT NULL, `break_min` INTEGER NOT NULL, " +
+        "`long_min` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+)

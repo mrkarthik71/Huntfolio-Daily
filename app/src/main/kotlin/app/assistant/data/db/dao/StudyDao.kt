@@ -33,6 +33,21 @@ interface StudyDao {
     @Query("DELETE FROM study_log WHERE plan_id = :planId AND day = :day AND slot_key = :key")
     suspend fun deleteLog(planId: Long, day: String, key: String)
 
+    @Query("SELECT minutes FROM study_log WHERE plan_id = :planId AND day = :day AND slot_key = :key")
+    suspend fun logMinutes(planId: Long, day: String, key: String): Int?
+
+    @Query("SELECT * FROM study_timer WHERE id = 1")
+    fun timer(): Flow<app.assistant.data.db.entity.StudyTimerEntity?>
+
+    @Query("SELECT * FROM study_timer WHERE id = 1")
+    suspend fun timerNow(): app.assistant.data.db.entity.StudyTimerEntity?
+
+    @Upsert
+    suspend fun upsertTimer(t: app.assistant.data.db.entity.StudyTimerEntity)
+
+    @Query("DELETE FROM study_timer")
+    suspend fun deleteTimer()
+
     @Query("SELECT * FROM class_slot ORDER BY day_of_week, start_min")
     fun classes(): Flow<List<ClassSlotEntity>>
 

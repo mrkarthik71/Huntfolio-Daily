@@ -33,6 +33,7 @@ class LifeNotifications @Inject constructor(
     private val time: TimeSource,
     private val holdings: app.assistant.domain.port.HoldingStore,
     private val personal: app.assistant.domain.port.PersonalStore,
+    private val study: app.assistant.domain.port.StudyStore,
 ) {
     /** Null means there is nothing to say any more (done, deleted or switched off). */
     suspend fun content(row: QueuedAlarm): NotificationContent? = when (row.type) {
@@ -44,6 +45,7 @@ class LifeNotifications @Inject constructor(
         NotificationType.TRAVEL -> travel(row.refKey)
         NotificationType.DELIVERY -> delivery(row.refKey)
         NotificationType.KEEP_IN_TOUCH -> touch()
+        NotificationType.STUDY -> studyContent(row.refKey)
         NotificationType.WEEKLY_PLAN -> NotificationContent(
             context.getString(R.string.week_notif_title),
             context.getString(R.string.week_notif_text),
@@ -154,7 +156,69 @@ class LifeNotifications @Inject constructor(
         const val DUE_PARTS = 4
         const val ORDER_PARTS = 4
         const val TOUCH_NAMES = 4
+        const val STUDY_PARTS = 3
+        const val MIN_PER_HOUR = 60
     }
+
+    private suspend fun studyContent(ref: String): NotificationContent? {
+        val p = ref.split(':').takeIf { it.size == STUDY_PARTS } ?: return null
+        val id = p[1].toLongOrNull()
+        return when (p[0]) {
+            "study" -> runCatching { java.time.LocalDate.parse(p[2]) }.getOrNull()?.let { day -> id?.let { studyDay(it, day) } }
+            "class" -> study.classesNow().firstOrNull { it.id == id }?.let { c ->
+                NotificationContent(context.getString(R.string.study_notif_class, c.title, clock(c.startMinute)), c.place, "timetable")
+            }
+            "timer" -> p[2].toLongOrNull()?.let { timerEnd(p[1], it) }
+            else -> null
+        }
+    }
+
+    private suspend fun studyDay(planId: Long, day: java.time.LocalDate): NotificationContent? {
+        val plan = study.plansNow().firstOrNull { it.id == planId } ?: return null
+        val done = study.logsNow(planId).filter { it.day == day }.map { it.key }.toSet()
+        val left = app.assistant.domain.engine.study.StudyPlanner.day(plan, day).slots.filter { it.key !in done }
+        if (left.isEmpty()) return null
+        val daysLeft = java.time.temporal.ChronoUnit.DAYS.between(day, plan.examOn).toInt().coerceAtLeast(0)
+        return NotificationContent(
+            context.getString(R.string.study_notif_title, plan.name, daysLeft),
+            left.joinToString(" · ") { slotText(it) + " " + hm(it.minutes) },
+            "study",
+        )
+    }
+
+    /** The timer phase ended: move the saved timer on (recording the minutes) and say what comes next. */
+    private suspend fun timerEnd(phase: String, endMillis: Long): NotificationContent? {
+        val t = study.timerNow() ?: return null
+        if (t.phase.name != phase || t.endsAt?.toEpochMilli() != endMillis) return null
+        val step = app.assistant.domain.engine.study.PomodoroRules.advance(t, time.now())
+        val next = app.assistant.domain.engine.study.StudyTimerKeeper(study).apply(t, step, time.today())
+        val title = if (t.phase == app.assistant.domain.engine.study.TimerPhase.FOCUS) {
+            context.getString(R.string.pomo_notif_focus_done, next.round, next.minutes)
+        } else {
+            context.getString(R.string.pomo_notif_break_done, next.round + 1)
+        }
+        return NotificationContent(title, t.subject, "pomodoro")
+    }
+
+    private fun slotText(s: app.assistant.domain.engine.study.StudySlot): String = when (s.kind) {
+        app.assistant.domain.engine.study.SlotKind.STUDY, app.assistant.domain.engine.study.SlotKind.DAILY -> s.subject.orEmpty()
+        app.assistant.domain.engine.study.SlotKind.REVISE ->
+            s.subject?.let { context.getString(R.string.study_slot_revise, it) } ?: context.getString(R.string.study_slot_revise_weak)
+        app.assistant.domain.engine.study.SlotKind.MOCK -> context.getString(R.string.study_slot_mock)
+        app.assistant.domain.engine.study.SlotKind.WEEKLY_REVIEW -> context.getString(R.string.study_slot_weekly)
+    }
+
+    private fun hm(minutes: Int): String {
+        val h = minutes / MIN_PER_HOUR
+        val m = minutes % MIN_PER_HOUR
+        return when {
+            h == 0 -> context.getString(R.string.study_m, m)
+            m == 0 -> context.getString(R.string.study_h, h)
+            else -> context.getString(R.string.study_hm, h, m)
+        }
+    }
+
+    private fun clock(minute: Int) = "%02d:%02d".format(java.util.Locale.ROOT, minute / MIN_PER_HOUR, minute % MIN_PER_HOUR)
 
     private suspend fun followUp(ref: String): NotificationContent? {
         val id = LifeRefs.parseFollowUp(ref) ?: return null

@@ -4,16 +4,21 @@ import app.assistant.data.db.DbProvider
 import app.assistant.data.db.entity.ClassSlotEntity
 import app.assistant.data.db.entity.StudyLogEntity
 import app.assistant.data.db.entity.StudyPlanEntity
+import app.assistant.data.db.entity.StudyTimerEntity
 import app.assistant.domain.engine.study.ExamKind
 import app.assistant.domain.engine.study.StudyLogEntry
 import app.assistant.domain.engine.study.StudyPlan
 import app.assistant.domain.engine.study.StudyPlanner
 import app.assistant.domain.engine.study.StudySubject
+import app.assistant.domain.engine.study.StudyTimer
+import app.assistant.domain.engine.study.TimerPhase
 import app.assistant.domain.port.ClassSlot
 import app.assistant.domain.port.StudyStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -40,6 +45,7 @@ class RoomStudyStore @Inject constructor(private val holder: DbProvider, private
             dailyMinutes = plan.dailyMinutes.coerceIn(0, MAX_DAY),
             reviewDay = plan.reviewDay?.value ?: 0,
             createdAt = time.now().toEpochMilli(),
+            remindMinute = plan.remindMinute?.coerceIn(0, LAST_MINUTE) ?: -1,
         )
         val r = dao.upsertPlan(e)
         return if (plan.id != 0L) plan.id else r
@@ -60,6 +66,49 @@ class RoomStudyStore @Inject constructor(private val holder: DbProvider, private
             dao.deleteLog(planId, day.toString(), key.take(KEY_MAX))
         }
     }
+
+    override suspend fun addTimerMinutes(planId: Long, day: LocalDate, subject: String, minutes: Int) {
+        if (minutes <= 0) return
+        val key = StudyPlanner.timerKey(clean(subject, NAME_MAX)).take(KEY_MAX)
+        val had = dao.logMinutes(planId, day.toString(), key) ?: 0
+        dao.insertLog(StudyLogEntity(0, planId, day.toString(), key, clean(subject, NAME_MAX), (had + minutes).coerceAtMost(MAX_DAY)))
+    }
+
+    override fun timer(): Flow<StudyTimer?> = dao.timer().map { it?.let(::toTimer) }
+
+    override suspend fun timerNow(): StudyTimer? = dao.timerNow()?.let(::toTimer)
+
+    override suspend fun saveTimer(timer: StudyTimer?) {
+        if (timer == null) {
+            dao.deleteTimer()
+            return
+        }
+        dao.upsertTimer(
+            StudyTimerEntity(
+                1,
+                timer.planId,
+                clean(timer.subject, NAME_MAX),
+                timer.phase.name,
+                timer.startedAt?.toEpochMilli(),
+                timer.minutes.coerceIn(1, MAX_DAY),
+                timer.round.coerceAtLeast(0),
+                timer.focusMinutes.coerceIn(1, MAX_DAY),
+                timer.breakMinutes.coerceIn(1, MAX_DAY),
+                timer.longBreakMinutes.coerceIn(1, MAX_DAY),
+            ),
+        )
+    }
+
+    private fun toTimer(e: StudyTimerEntity): StudyTimer? {
+        val phase = runCatching { TimerPhase.valueOf(e.phase) }.getOrNull() ?: return null
+        return StudyTimer(e.planId, e.subject, phase, e.startedAt?.let(Instant::ofEpochMilli), e.minutes, e.round, e.focusMin, e.breakMin, e.longMin)
+    }
+
+    override suspend fun plansNow(): List<StudyPlan> = plans().first()
+
+    override suspend fun classesNow(): List<ClassSlot> = classes().first()
+
+    override suspend fun logsNow(planId: Long): List<StudyLogEntry> = logs(planId).first()
 
     override fun classes(): Flow<List<ClassSlot>> = dao.classes().map { l ->
         l.map { ClassSlot(it.id, DayOfWeek.of(it.dayOfWeek), it.startMin, it.endMin, it.title, it.place) }
@@ -99,6 +148,7 @@ class RoomStudyStore @Inject constructor(private val holder: DbProvider, private
             e.daily,
             e.dailyMinutes,
             e.reviewDay.takeIf { it in 1..DAYS }?.let(DayOfWeek::of),
+            e.remindMinute.takeIf { it >= 0 },
         )
     }
 

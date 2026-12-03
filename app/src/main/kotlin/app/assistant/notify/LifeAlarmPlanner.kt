@@ -72,6 +72,7 @@ class LifeAlarmPlanner @Inject constructor(
     private val reflection: ReflectionStore,
     private val holdings: app.assistant.domain.port.HoldingStore,
     private val personal: app.assistant.domain.port.PersonalStore,
+    private val study: app.assistant.domain.port.StudyStore,
     private val armer: AlarmArmer,
 ) : LifeAlarms {
 
@@ -116,6 +117,7 @@ class LifeAlarmPlanner @Inject constructor(
         plan(NotificationType.FOCUS_END, NotificationType.FOCUS_END in s.enabledTypes) {
             reflection.running()?.let { mapOf(LifeRefs.focus(it.id) to it.startedAt.plus(Duration.ofMinutes(it.plannedMinutes.toLong()))) } ?: emptyMap()
         }
+        plan(NotificationType.STUDY, NotificationType.STUDY in s.enabledTypes) { StudyAlarms.wanted(study, today, zone, now) }
         armer.arm(alarms.earliest())
     }
 

@@ -21,9 +21,25 @@ interface StudyStore {
 
     suspend fun setDone(planId: Long, day: LocalDate, key: String, subject: String?, minutes: Int, done: Boolean)
 
+    /** Adds timer minutes for [subject] on [day] (kept under one key per subject and day). */
+    suspend fun addTimerMinutes(planId: Long, day: LocalDate, subject: String, minutes: Int)
+
+    fun timer(): Flow<app.assistant.domain.engine.study.StudyTimer?>
+
+    suspend fun timerNow(): app.assistant.domain.engine.study.StudyTimer?
+
+    /** Null clears the timer. */
+    suspend fun saveTimer(timer: app.assistant.domain.engine.study.StudyTimer?)
+
     fun classes(): Flow<List<ClassSlot>>
 
     suspend fun saveClass(slot: ClassSlot): Long
 
     suspend fun deleteClass(id: Long)
+
+    suspend fun plansNow(): List<StudyPlan>
+
+    suspend fun classesNow(): List<ClassSlot>
+
+    suspend fun logsNow(planId: Long): List<StudyLogEntry>
 }

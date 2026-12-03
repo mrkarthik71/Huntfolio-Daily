@@ -29,6 +29,8 @@ data class StudyPlan(
     val dailyMinutes: Int,
     /** One day a week goes to revising that week; null for none. */
     val reviewDay: DayOfWeek?,
+    /** Daily study reminder, minutes after midnight; null for none. */
+    val remindMinute: Int? = null,
 )
 
 enum class StudyPhase { LEARN, REVISE, MOCK }
@@ -142,7 +144,8 @@ object StudyPlanner {
         planned.flatMap { it.slots }.filter { it.kind == SlotKind.STUDY || it.kind == SlotKind.REVISE }.forEach { s ->
             s.subject?.let { plannedBySubject[it] = (plannedBySubject[it] ?: 0) + s.minutes }
         }
-        val doneBySubject = inRange.filter { it.subject != null }.groupBy { it.subject!! }.mapValues { e -> e.value.sumOf { it.minutes } }
+        val counted = countedLogs(inRange)
+        val doneBySubject = counted.filter { it.subject != null }.groupBy { it.subject!! }.mapValues { e -> e.value.sumOf { it.minutes } }
         val daysWithStudy = inRange.map { it.day }.toSet()
         var d = if (today in daysWithStudy) today else today.minusDays(1)
         var streak = 0
@@ -153,10 +156,26 @@ object StudyPlanner {
         return StudyProgress(
             daysLeft = ChronoUnit.DAYS.between(today, plan.examOn).toInt().coerceAtLeast(0),
             plannedToDate = planned.sumOf { it.minutes },
-            doneToDate = inRange.sumOf { it.minutes },
+            doneToDate = counted.sumOf { it.minutes },
             streak = streak,
             subjects = plannedBySubject.map { (name, m) -> SubjectProgress(name, m, doneBySubject[name] ?: 0) },
         )
+    }
+
+    /** Key for minutes added by the study timer; a ticked slot of the same subject that day is not counted twice. */
+    fun timerKey(subject: String): String = TIMER_PREFIX + subject
+
+    fun isTimerKey(key: String): Boolean = key.startsWith(TIMER_PREFIX)
+
+    /** Per day and subject, ticked slots and timer minutes overlap: keep whichever is larger. */
+    internal fun countedLogs(logs: List<StudyLogEntry>): List<StudyLogEntry> {
+        val (withSubject, without) = logs.partition { it.subject != null }
+        val merged = withSubject.groupBy { it.day to it.subject }.map { (k, list) ->
+            val (timer, ticked) = list.partition { isTimerKey(it.key) }
+            val m = maxOf(timer.sumOf { it.minutes }, ticked.sumOf { it.minutes })
+            StudyLogEntry(k.first, list.first().key, k.second, m)
+        }
+        return without + merged
     }
 
     /** Learn ends at the first index, Revise at the second; Mock runs to the exam. Short plans revise sooner. */
@@ -215,6 +234,7 @@ object StudyPlanner {
     }
 
     const val MAX_DAYS = 1_100
+    private const val TIMER_PREFIX = "TIMER:"
     private const val MAX_WEEKS = 160
     private const val DAYS_IN_WEEK = 7
     private const val LONG_PLAN_DAYS = 60

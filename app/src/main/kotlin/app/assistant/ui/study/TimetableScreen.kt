@@ -27,10 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.assistant.R
+import app.assistant.domain.model.NotificationType
 import app.assistant.domain.port.ClassSlot
 import app.assistant.domain.port.StudyStore
 import app.assistant.domain.port.TimeSource
@@ -46,12 +46,14 @@ import app.assistant.ui.designsystem.recessedWell
 import app.assistant.ui.life.DayToggles
 import app.assistant.ui.life.LifeField
 import app.assistant.ui.life.LifeSheet
+import app.assistant.ui.life.LifeViewModel
+import app.assistant.ui.life.NotifySwitch
+import app.assistant.ui.life.NotifyToggle
 import app.assistant.ui.life.TimePickDialog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
@@ -60,7 +62,8 @@ import javax.inject.Inject
 
 /** The weekly class timetable for college, school or coaching. A record only; nothing is synced. */
 @HiltViewModel
-class TimetableViewModel @Inject constructor(private val store: StudyStore, private val time: TimeSource) : ViewModel() {
+class TimetableViewModel @Inject constructor(private val store: StudyStore, private val time: TimeSource, notify: NotifySwitch) :
+    LifeViewModel(notify, NotificationType.STUDY) {
     val classes: StateFlow<List<ClassSlot>?> = store.classes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), null)
 
     val todayDay: DayOfWeek get() = time.today().dayOfWeek
@@ -68,7 +71,7 @@ class TimetableViewModel @Inject constructor(private val store: StudyStore, priv
     /** Saves the class on every chosen day; an edit keeps its row on its own day. */
     fun save(existing: ClassSlot?, days: Set<DayOfWeek>, start: Int, end: Int, title: String, place: String) {
         if (title.isBlank() || end <= start) return
-        viewModelScope.launch {
+        replanAfter {
             if (existing != null) {
                 store.saveClass(existing.copy(day = days.firstOrNull() ?: existing.day, startMinute = start, endMinute = end, title = title, place = place))
                 days.drop(1).forEach { store.saveClass(ClassSlot(0, it, start, end, title, place)) }
@@ -79,7 +82,7 @@ class TimetableViewModel @Inject constructor(private val store: StudyStore, priv
     }
 
     fun delete(id: Long) {
-        viewModelScope.launch { store.deleteClass(id) }
+        replanAfter { store.deleteClass(id) }
     }
 
     private companion object {
@@ -90,6 +93,7 @@ class TimetableViewModel @Inject constructor(private val store: StudyStore, priv
 @Composable
 fun TimetableScreen(onBack: () -> Unit, viewModel: TimetableViewModel = hiltViewModel()) {
     val classes by viewModel.classes.collectAsStateWithLifecycle()
+    val notify by viewModel.notifyOn.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf<Long?>(null) } // 0 = new
     val today = viewModel.todayDay
     LazyColumn(
@@ -112,6 +116,7 @@ fun TimetableScreen(onBack: () -> Unit, viewModel: TimetableViewModel = hiltView
                 modifier = Modifier.enterAnimated(0),
             )
         }
+        item { NotifyToggle(notify, stringResource(R.string.timetable_notify), stringResource(R.string.timetable_notify_reason), viewModel::setNotify) }
         val all = classes ?: return@LazyColumn
         if (all.isEmpty()) {
             item {

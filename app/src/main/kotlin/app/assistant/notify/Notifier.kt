@@ -129,6 +129,7 @@ class Notifier @Inject constructor(@param:ApplicationContext private val context
             NotificationType.TRAVEL -> R.string.channel_travel
             NotificationType.DELIVERY -> R.string.channel_delivery
             NotificationType.KEEP_IN_TOUCH -> R.string.channel_keep_in_touch
+            NotificationType.STUDY -> R.string.channel_study
         }
     }
 }

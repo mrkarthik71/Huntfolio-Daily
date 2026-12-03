@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.assistant.R
@@ -46,6 +45,7 @@ import app.assistant.domain.engine.study.StudyPlanner
 import app.assistant.domain.engine.study.StudyProgress
 import app.assistant.domain.engine.study.StudySlot
 import app.assistant.domain.engine.study.StudySubject
+import app.assistant.domain.model.NotificationType
 import app.assistant.domain.port.ClassSlot
 import app.assistant.domain.port.StudyStore
 import app.assistant.domain.port.TimeSource
@@ -66,6 +66,8 @@ import app.assistant.ui.life.DatePickDialog
 import app.assistant.ui.life.GroupCaption
 import app.assistant.ui.life.LifeField
 import app.assistant.ui.life.LifeSheet
+import app.assistant.ui.life.LifeViewModel
+import app.assistant.ui.life.NotifySwitch
 import app.assistant.ui.life.NotifyToggle
 import app.assistant.ui.life.OptionKey
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -78,7 +80,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -93,12 +94,14 @@ data class StudyUi(
     val doneKeys: Set<String> = emptySet(),
     val progress: StudyProgress? = null,
     val classesToday: List<ClassSlot> = emptyList(),
+    val timerBySubject: Map<String, Int> = emptyMap(),
 )
 
 /** Study plans made by [StudyPlanner] from a template; ticking a slot only records it on the device. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class StudyViewModel @Inject constructor(private val store: StudyStore, private val time: TimeSource) : ViewModel() {
+class StudyViewModel @Inject constructor(private val store: StudyStore, private val time: TimeSource, notify: NotifySwitch) :
+    LifeViewModel(notify, NotificationType.STUDY) {
     private val selected = MutableStateFlow<Long?>(null)
 
     private val active = combine(store.plans(), selected) { plans, sel -> plans to (plans.firstOrNull { it.id == sel } ?: plans.firstOrNull()) }
@@ -113,6 +116,8 @@ class StudyViewModel @Inject constructor(private val store: StudyStore, private 
                 active = plan,
                 today = plan?.let { StudyPlanner.day(it, today) },
                 doneKeys = l.filter { it.day == today }.map { it.key }.toSet(),
+                timerBySubject = l.filter { it.day == today && StudyPlanner.isTimerKey(it.key) && it.subject != null }
+                    .groupBy { it.subject!! }.mapValues { e -> e.value.sumOf { it.minutes } },
                 progress = plan?.let { StudyPlanner.progress(it, l, today) },
                 classesToday = classes.filter { it.day == today.dayOfWeek },
             )
@@ -127,15 +132,17 @@ class StudyViewModel @Inject constructor(private val store: StudyStore, private 
 
     fun toggle(slot: StudySlot, done: Boolean) {
         val plan = ui.value.active ?: return
-        viewModelScope.launch { store.setDone(plan.id, time.today(), slot.key, slot.subject, slot.minutes, done) }
+        replanAfter { store.setDone(plan.id, time.today(), slot.key, slot.subject, slot.minutes, done) }
     }
 
+    /** Saving a plan with a reminder time turns study notifications on, since the User asked for one. */
     fun save(plan: StudyPlan) {
-        viewModelScope.launch { selected.value = store.savePlan(plan) }
+        if (plan.remindMinute != null && !notifyOn.value) setNotify(true)
+        replanAfter { selected.value = store.savePlan(plan) }
     }
 
     fun delete(id: Long) {
-        viewModelScope.launch {
+        replanAfter {
             store.deletePlan(id)
             selected.value = null
         }
@@ -150,8 +157,9 @@ private enum class StudyTab(val label: Int) { DAYS(R.string.study_tab_days), WEE
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StudyScreen(onBack: () -> Unit, onOpenTimetable: () -> Unit, viewModel: StudyViewModel = hiltViewModel()) {
+fun StudyScreen(onBack: () -> Unit, onOpenTimetable: () -> Unit, onOpenTimer: (String) -> Unit, viewModel: StudyViewModel = hiltViewModel()) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val notify by viewModel.notifyOn.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf<String?>(null) } // template kind name, or "edit"
     var tab by rememberSaveable { mutableStateOf(StudyTab.DAYS) }
     var shownDays by rememberSaveable { mutableIntStateOf(PAGE_DAYS) }
@@ -204,7 +212,8 @@ fun StudyScreen(onBack: () -> Unit, onOpenTimetable: () -> Unit, viewModel: Stud
             item { TimetableLink(ui.classesToday, onOpenTimetable) }
         } else {
             item { ProgressTiles(plan, ui) }
-            item { TodayCard(ui, onToggle = viewModel::toggle) }
+            item { TodayCard(ui, onToggle = viewModel::toggle, onOpenTimer = onOpenTimer) }
+            item { NotifyToggle(notify, stringResource(R.string.study_notify), stringResource(R.string.study_notify_reason), viewModel::setNotify) }
             if (ui.classesToday.isNotEmpty()) item { TimetableLink(ui.classesToday, onOpenTimetable) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -260,19 +269,21 @@ private fun ProgressTiles(plan: StudyPlan, ui: StudyUi) {
 }
 
 @Composable
-private fun TodayCard(ui: StudyUi, onToggle: (StudySlot, Boolean) -> Unit) {
+private fun TodayCard(ui: StudyUi, onToggle: (StudySlot, Boolean) -> Unit, onOpenTimer: (String) -> Unit) {
     val day = ui.today ?: return
     Column(Modifier.fillMaxWidth().raisedPanel(MaterialTheme.shapes.large).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Caption(stringResource(R.string.study_today), color = MaterialTheme.colorScheme.primary, live = true)
         if (day.slots.isEmpty()) {
             Text(stringResource(R.string.study_no_slots), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        day.slots.forEach { s -> SlotRow(s, s.key in ui.doneKeys, onToggle) }
+        day.slots.forEach { s -> SlotRow(s, s.key in ui.doneKeys, onToggle, s.subject?.let { ui.timerBySubject[it] } ?: 0) }
+        val next = day.slots.firstOrNull { it.key !in ui.doneKeys && it.subject != null }?.subject.orEmpty()
+        PillButton(stringResource(R.string.pomo_start_for), onClick = { onOpenTimer(next) }, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
 @Composable
-private fun SlotRow(s: StudySlot, done: Boolean, onToggle: (StudySlot, Boolean) -> Unit) {
+private fun SlotRow(s: StudySlot, done: Boolean, onToggle: (StudySlot, Boolean) -> Unit, timerMinutes: Int = 0) {
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = done, onCheckedChange = { onToggle(s, it) })
         Text(
@@ -282,7 +293,7 @@ private fun SlotRow(s: StudySlot, done: Boolean, onToggle: (StudySlot, Boolean) 
             modifier = Modifier.weight(1f),
         )
         Text(
-            hm(s.minutes),
+            if (timerMinutes > 0 && !done) hm(timerMinutes) + " / " + hm(s.minutes) else hm(s.minutes),
             style = AssistantType.Readout.copy(fontSize = MaterialTheme.typography.labelLarge.fontSize),
             color = MaterialTheme.colorScheme.secondary,
         )
@@ -440,6 +451,8 @@ private fun PlanSheet(existing: StudyPlan?, initialKind: ExamKind, today: LocalD
     var examOn by rememberSaveable { mutableStateOf(existing?.examOn ?: today.plusDays(DEFAULT_DAYS)) }
     var review by rememberSaveable { mutableStateOf(existing?.reviewDay != null || existing == null) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    var remindOn by rememberSaveable { mutableStateOf(existing?.remindMinute != null) }
+    var remindAt by rememberSaveable { mutableIntStateOf(existing?.remindMinute ?: DEFAULT_REMIND) }
     LifeSheet(stringResource(if (existing == null) R.string.study_new else R.string.study_edit), onDismiss) {
         if (existing == null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -462,6 +475,7 @@ private fun PlanSheet(existing: StudyPlan?, initialKind: ExamKind, today: LocalD
         Caption(stringResource(R.string.study_subjects_hint))
         LifeField(daily, { daily = it.take(NAME_MAX) }, stringResource(R.string.study_daily))
         NotifyToggle(review, stringResource(R.string.study_review), stringResource(R.string.study_review_why), { review = it })
+        ReminderPicker(remindOn, remindAt, { remindOn = it }, { remindAt = it })
         val list = parseSubjects(subjects, templateNames.toMap(), existing?.subjects)
         val start = existing?.startOn ?: today
         CredPrimaryButton(stringResource(R.string.life_save), onClick = {
@@ -477,6 +491,7 @@ private fun PlanSheet(existing: StudyPlan?, initialKind: ExamKind, today: LocalD
                     daily = daily,
                     dailyMinutes = dailyMinutesFor(daily, existing, t),
                     reviewDay = if (review) DayOfWeek.SUNDAY else null,
+                    remindMinute = remindAt.takeIf { remindOn },
                 ),
             )
             onDismiss()
@@ -485,6 +500,26 @@ private fun PlanSheet(existing: StudyPlan?, initialKind: ExamKind, today: LocalD
     if (picking) {
         DatePickDialog(examOn, onPick = {
             examOn = it
+            picking = false
+        }, onDismiss = { picking = false })
+    }
+}
+
+@Composable
+private fun ReminderPicker(on: Boolean, minute: Int, onOn: (Boolean) -> Unit, onMinute: (Int) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    NotifyToggle(on, stringResource(R.string.study_remind), stringResource(R.string.study_remind_why, clock(minute)), onOn)
+    if (on) {
+        PillButton(
+            clock(minute),
+            onClick = { picking = true },
+            container = MaterialTheme.colorScheme.surfaceVariant,
+            content = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+    if (picking) {
+        app.assistant.ui.life.TimePickDialog(java.time.LocalTime.of(minute / MINUTES_IN_HOUR, minute % MINUTES_IN_HOUR), onPick = {
+            onMinute(it.hour * MINUTES_IN_HOUR + it.minute)
             picking = false
         }, onDismiss = { picking = false })
     }
@@ -515,7 +550,7 @@ fun StudyTodayPanel(onOpen: () -> Unit, viewModel: StudyViewModel = hiltViewMode
     if (day.slots.isEmpty()) return
     Column(Modifier.fillMaxWidth().raisedPanel(MaterialTheme.shapes.large).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Caption(stringResource(R.string.study_today_caption, p.daysLeft), color = MaterialTheme.colorScheme.primary, live = true)
-        day.slots.forEach { s -> SlotRow(s, s.key in ui.doneKeys, viewModel::toggle) }
+        day.slots.forEach { s -> SlotRow(s, s.key in ui.doneKeys, viewModel::toggle, s.subject?.let { ui.timerBySubject[it] } ?: 0) }
         ui.classesToday.take(TODAY_CLASSES).forEach { c -> ReadoutRow(clock(c.startMinute), c.title, trailing = c.place.ifBlank { null }) }
         PillButton(
             stringResource(R.string.study_open),
@@ -543,5 +578,6 @@ private const val MAX_SUBJECTS = 20
 private const val NEW_WEIGHT = 2
 private const val DEFAULT_DAYS = 180L
 private const val DEFAULT_DAILY = 30
+private const val DEFAULT_REMIND = 18 * 60
 private val HOURS = listOf(2, 3, 4, 5, 6, 8, 10, 12)
 private val DATE_COL = 96.dp

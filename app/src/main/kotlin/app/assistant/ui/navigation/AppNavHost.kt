@@ -69,6 +69,9 @@ object Routes {
     const val OWED = "owed"
     const val STUDY = "study"
     const val TIMETABLE = "timetable"
+    const val POMODORO = "pomodoro?subject={subject}"
+
+    fun pomodoro(subject: String = "") = "pomodoro?subject=" + android.net.Uri.encode(subject.take(SUBJECT_ROUTE_MAX))
     const val FIND_TASKS = "findtasks?text={text}"
 
     fun findTasks(text: String) = "findtasks?text=" + android.net.Uri.encode(text.take(FIND_TEXT_MAX))
@@ -256,9 +259,24 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
             }
             composable(Routes.OWED) { app.assistant.ui.life.OwedScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.STUDY) {
-                app.assistant.ui.study.StudyScreen(onBack = { nav.popBackStack() }, onOpenTimetable = { nav.navigate(Routes.TIMETABLE) })
+                app.assistant.ui.study.StudyScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenTimetable = { nav.navigate(Routes.TIMETABLE) },
+                    onOpenTimer = { nav.navigate(Routes.pomodoro(it)) },
+                )
             }
             composable(Routes.TIMETABLE) { app.assistant.ui.study.TimetableScreen(onBack = { nav.popBackStack() }) }
+            composable(
+                Routes.POMODORO,
+                arguments = listOf(
+                    androidx.navigation.navArgument("subject") {
+                        type = androidx.navigation.NavType.StringType
+                        defaultValue = ""
+                    },
+                ),
+            ) { entry ->
+                app.assistant.ui.study.PomodoroScreen(entry.arguments?.getString("subject").orEmpty(), onBack = { nav.popBackStack() })
+            }
             composable(Routes.SEARCH) {
                 app.assistant.ui.search.SearchScreen(onBack = { nav.popBackStack() }, onOpen = { route ->
                     if (route in TABS.map { it.route }) {
@@ -399,8 +417,9 @@ internal fun isOpenableRoute(route: String): Boolean {
 private val OPENABLE = setOf(
     "today", "tasks", "plan", "money", "inbox", "ask", "share", "review", "settings", "goals", "subscriptions",
     "weekplan", "weekahead", "search", "owed", "findtasks", "plans", "horizon", "trips", "orders", "people",
-    "notes", "lists", "journal", "focus", "year", "vault", "body", "study", "timetable",
+    "notes", "lists", "journal", "focus", "year", "vault", "body", "study", "timetable", "pomodoro",
 )
 private const val MAX_ROUTE = 2_000
 
 private const val FIND_TEXT_MAX = 6_000
+private const val SUBJECT_ROUTE_MAX = 60

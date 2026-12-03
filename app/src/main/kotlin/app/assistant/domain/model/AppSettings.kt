@@ -58,7 +58,7 @@ data class AppSettings(
 
         fun defaultLimitFor(type: NotificationType): Int = when (type) {
             NotificationType.EVENT_REMINDER -> DEFAULT_EVENT_REMINDER_LIMIT
-            NotificationType.HABIT_CHECK, NotificationType.FOCUS_END -> DEFAULT_CHECK_IN_LIMIT
+            NotificationType.HABIT_CHECK, NotificationType.FOCUS_END, NotificationType.STUDY -> DEFAULT_CHECK_IN_LIMIT
             else -> DEFAULT_PER_TYPE_LIMIT
         }
 
