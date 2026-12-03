@@ -199,7 +199,7 @@
     <string name="calendar_readout_pending">%1$d events in the next 7 days. Reading your calendars…</string>
     <string name="calendar_read_again">Read again</string>
     <string name="ondevice_header">ON THIS PHONE · FREE AND PRIVATE</string>
-    <string name="ondevice_explain">Download a model once and Apex\'s AI runs on this phone: free, works offline, and nothing about you leaves the phone. Until then Apex uses its built-in rules.</string>
+    <string name="ondevice_explain">Apex downloads its AI model by itself on Wi-Fi (about 1.1 GB, once). After that AI runs on this phone: free, works offline, and nothing about you leaves the phone. Until then Apex uses its built-in rules.</string>
     <string name="ondevice_recommended">RECOMMENDED</string>
     <string name="ondevice_model_size">%1$d MB download · needs %2$d GB RAM</string>
     <string name="ondevice_download">Download</string>

@@ -255,7 +255,7 @@
     <string name="calendar_readout_pending">அடுத்த 7 நாட்களில் %1$d நிகழ்வுகள். உங்கள் நாள்காட்டிகளைப் படிக்கிறது…</string>
     <string name="calendar_read_again">மீண்டும் படி</string>
     <string name="ondevice_header">இந்த ஃபோனில் · இலவசம், தனிப்பட்டது</string>
-    <string name="ondevice_explain">ஒருமுறை மாடலைப் பதிவிறக்கினால் Apex இன் AI இந்த ஃபோனிலேயே இயங்கும்: இலவசம், இணையம் இல்லாமலும், உங்களைப் பற்றி எதுவும் ஃபோனை விட்டு வெளியேறாது. அதுவரை Apex தன் விதிகளைப் பயன்படுத்தும்.</string>
+    <string name="ondevice_explain">Apex தன் AI மாடலை Wi-Fi இல் தானாகப் பதிவிறக்கும் (சுமார் 1.1 GB, ஒருமுறை). அதன்பின் AI இந்த ஃபோனிலேயே இயங்கும்: இலவசம், இணையம் இல்லாமலும், உங்களைப் பற்றி எதுவும் ஃபோனை விட்டு வெளியேறாது. அதுவரை Apex தன் விதிகளைப் பயன்படுத்தும்.</string>
     <string name="ondevice_recommended">பரிந்துரைக்கப்பட்டது</string>
     <string name="ondevice_model_size">%1$d MB பதிவிறக்கம் · %2$d GB RAM தேவை</string>
     <string name="ondevice_download">பதிவிறக்கு</string>

@@ -37,4 +37,10 @@ interface OnDeviceModels {
     fun cancelDownload()
 
     fun delete()
+
+    /**
+     * Starts the recommended model on Wi-Fi when the phone can run one and none is on the phone or on
+     * its way. Does nothing after the User deleted a model, so a deliberate removal is respected.
+     */
+    fun ensureDefaultModel() = Unit
 }

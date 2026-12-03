@@ -255,7 +255,7 @@
     <string name="calendar_readout_pending">अगले 7 दिनों में %1$d इवेंट। आपके कैलेंडर पढ़े जा रहे हैं…</string>
     <string name="calendar_read_again">फिर से पढ़ें</string>
     <string name="ondevice_header">इसी फ़ोन पर · मुफ़्त और निजी</string>
-    <string name="ondevice_explain">एक बार मॉडल डाउनलोड करें और Apex का AI इसी फ़ोन पर चलेगा: मुफ़्त, बिना इंटरनेट के, और आपकी कोई जानकारी फ़ोन से बाहर नहीं जाती। तब तक Apex अपने नियमों से काम करता है।</string>
+    <string name="ondevice_explain">Apex अपना AI मॉडल Wi-Fi पर अपने-आप डाउनलोड करता है (लगभग 1.1 GB, एक बार)। उसके बाद AI इसी फ़ोन पर चलता है: मुफ़्त, बिना इंटरनेट के, और आपकी कोई जानकारी फ़ोन से बाहर नहीं जाती। तब तक Apex अपने नियमों से काम करता है।</string>
     <string name="ondevice_recommended">सुझाया गया</string>
     <string name="ondevice_model_size">%1$d MB डाउनलोड · %2$d GB RAM चाहिए</string>
     <string name="ondevice_download">डाउनलोड करें</string>

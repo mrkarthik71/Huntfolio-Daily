@@ -49,11 +49,16 @@ class AppStartup @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:ApplicationScope private val scope: CoroutineScope,
     private val settings: app.assistant.domain.port.SettingsStore,
+    private val onDeviceModels: app.assistant.domain.port.OnDeviceModels,
 ) {
     fun run() {
         // Channels need no store, so they are created immediately.
         notifier.createChannels()
-        scope.launch { makeOnDeviceDefaultOnce() }
+        scope.launch {
+            makeOnDeviceDefaultOnce()
+            // On this phone is the default: fetch its model by itself (Wi-Fi only), unless the User removed it.
+            if (settings.current().aiMode == app.assistant.domain.model.AiMode.ON_DEVICE) runCatching { onDeviceModels.ensureDefaultModel() }
+        }
         scope.launch {
             withContext(dispatchers.io) {
                 // Finish an interrupted restore before the store is opened (Requirement 60.7).

@@ -70,10 +70,24 @@ class AndroidOnDeviceModels @Inject constructor(@param:ApplicationContext privat
         return if (ready != null && fileFor(ready).isFile) OnDeviceModelState.Ready(ready) else OnDeviceModelState.NotDownloaded
     }
 
+    override fun ensureDefaultModel() {
+        if (prefs.getBoolean(KEY_USER_REMOVED, false) || blocker() != null) return
+        when (current()) {
+            is OnDeviceModelState.Ready, is OnDeviceModelState.Downloading, is OnDeviceModelState.Unsupported -> return
+            else -> CATALOG.firstOrNull { it.info.recommended }?.let { start(it, wifiOnly = true) }
+        }
+    }
+
     override fun download(modelId: String, wifiOnly: Boolean) {
         val model = CATALOG.firstOrNull { it.info.id == modelId } ?: return
+        prefs.edit().remove(KEY_USER_REMOVED).apply()
+        start(model, wifiOnly)
+    }
+
+    private fun start(model: Model, wifiOnly: Boolean) {
+        val modelId = model.info.id
         if (blocker() != null) return
-        cancelDownload()
+        stopPending()
         val target = fileFor(modelId)
         target.parentFile?.mkdirs()
         target.delete()
@@ -87,7 +101,13 @@ class AndroidOnDeviceModels @Inject constructor(@param:ApplicationContext privat
         prefs.edit().putLong(KEY_DOWNLOAD, id).putString(KEY_PENDING, modelId).apply()
     }
 
+    /** The User cancelled: stop, and do not start again by itself. */
     override fun cancelDownload() {
+        stopPending()
+        prefs.edit().putBoolean(KEY_USER_REMOVED, true).apply()
+    }
+
+    private fun stopPending() {
         val id = prefs.getLong(KEY_DOWNLOAD, -1L)
         if (id >= 0) runCatching { downloads.remove(id) }
         prefs.getString(KEY_PENDING, null)?.let { pending -> if (pending != prefs.getString(KEY_READY, null)) fileFor(pending).delete() }
@@ -95,9 +115,10 @@ class AndroidOnDeviceModels @Inject constructor(@param:ApplicationContext privat
     }
 
     override fun delete() {
-        cancelDownload()
+        stopPending()
         modelsDir().listFiles()?.forEach { it.delete() }
-        prefs.edit().remove(KEY_READY).apply()
+        // A deliberate removal: Apex will not download a model again by itself.
+        prefs.edit().remove(KEY_READY).putBoolean(KEY_USER_REMOVED, true).apply()
     }
 
     private fun finish(modelId: String) {
@@ -175,6 +196,7 @@ class AndroidOnDeviceModels @Inject constructor(@param:ApplicationContext privat
         private const val KEY_DOWNLOAD = "download_id"
         private const val KEY_PENDING = "pending_model"
         private const val KEY_READY = "ready_model"
+        private const val KEY_USER_REMOVED = "user_removed"
         private const val DIR = "models"
         private const val POLL_MS = 1_000L
         private const val PERCENT = 100L
