@@ -16,6 +16,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -50,6 +51,7 @@ class AppStartup @Inject constructor(
     @param:ApplicationScope private val scope: CoroutineScope,
     private val settings: app.assistant.domain.port.SettingsStore,
     private val onDeviceModels: app.assistant.domain.port.OnDeviceModels,
+    private val study: app.assistant.domain.port.StudyStore,
 ) {
     fun run() {
         // Channels need no store, so they are created immediately.
@@ -105,6 +107,23 @@ class AppStartup @Inject constructor(
             .map { it?.priorities?.map { task -> task.id.value to (task.status to task.title) } }
             .distinctUntilChanged()
             .onEach { runCatching { TodayWidget().updateAll(context) } }
+            .launchIn(scope)
+        observeStudyWidget()
+    }
+
+    /** Redraw the study widget when the timer moves or study minutes are logged. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun observeStudyWidget() {
+        val logged = study.plans().flatMapLatest { ps ->
+            if (ps.isEmpty()) {
+                kotlinx.coroutines.flow.flowOf(0)
+            } else {
+                kotlinx.coroutines.flow.combine(ps.map { p -> study.logs(p.id).map { l -> l.sumOf { it.minutes } } }) { it.sum() }
+            }
+        }
+        kotlinx.coroutines.flow.combine(study.timer(), logged) { t, m -> Triple(t?.phase, t?.startedAt, m) }
+            .distinctUntilChanged()
+            .onEach { runCatching { app.assistant.widget.StudyWidget().updateAll(context) } }
             .launchIn(scope)
     }
 

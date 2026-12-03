@@ -107,6 +107,10 @@ interface BillDao {
     @Query("SELECT * FROM bill_paid_proposal WHERE status = 'OPEN' ORDER BY transaction_id, bill_id")
     fun observePaidProposals(): Flow<List<BillPaidProposalEntity>>
 
+    /** Whether this payment was already offered as paying any Bill, whatever the answer was. */
+    @Query("SELECT EXISTS(SELECT 1 FROM bill_paid_proposal WHERE transaction_id = :txnId)")
+    suspend fun hasPaidProposalFor(txnId: Long): Boolean
+
     @Query("SELECT * FROM bill_paid_proposal WHERE transaction_id = :txnId AND bill_id = :billId")
     suspend fun paidProposal(txnId: Long, billId: Long): BillPaidProposalEntity?
 

@@ -80,6 +80,7 @@ fun TodayScreen(
     var text by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<ValidationError?>(null) }
     var planning by rememberSaveable { mutableStateOf(false) }
+    val speaker = app.assistant.ui.extras.rememberSpeaker()
     if (planning) PlanDaySheet(onDismiss = { planning = false })
 
     // Request AI wording once the rule-based plan for the day is ready (Requirement 48.1). No-op while AI is off.
@@ -103,6 +104,14 @@ fun TodayScreen(
                             color = MaterialTheme.colorScheme.onBackground,
                         )
                     }
+                    val brief = spokenBrief(ui, java.time.Instant.ofEpochMilli(viewModel.nowMillis()))
+                    KeyButton(
+                        ApexIcons.Speaker,
+                        stringResource(if (speaker.speaking) R.string.speak_stop else R.string.speak_listen),
+                        onClick = { speaker.toggle(brief) },
+                        tint = if (speaker.speaking) app.assistant.ui.designsystem.AssistantColors.Signal else MaterialTheme.colorScheme.onBackground,
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
                     KeyButton(ApexIcons.Today, stringResource(R.string.focus_open), onClick = onOpenFocus, tint = MaterialTheme.colorScheme.primary)
                     androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
                     KeyButton(ApexIcons.Review, stringResource(R.string.today_open_review), onClick = {

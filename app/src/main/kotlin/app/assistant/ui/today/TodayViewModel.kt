@@ -105,6 +105,8 @@ class TodayViewModel @Inject constructor(
     private val advisor: Advisor,
     private val planner: app.assistant.domain.port.PlannerRepository,
 ) : ViewModel() {
+    /** The current instant, for the spoken brief to skip events that already ended. */
+    fun nowMillis(): Long = time.now().toEpochMilli()
 
     /** Proposals the User dismissed, keyed by their gap: a changed gap is a new proposal (Requirement 25.5). */
     private val dismissed = MutableStateFlow<Set<InstantRange>>(emptySet())

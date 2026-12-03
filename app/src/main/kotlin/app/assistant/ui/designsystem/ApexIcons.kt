@@ -43,6 +43,9 @@ object ApexIcons {
     /** Ask: a microphone. */
     val Mic: ImageVector by lazy { stroke("mic", "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z", "M5 10a7 7 0 0 0 14 0", "M12 17v4") }
 
+    /** Read aloud: a speaker with two sound waves. */
+    val Speaker: ImageVector by lazy { stroke("speaker", "M4 9h4l5-4v14l-5-4H4Z", "M16 9a4 4 0 0 1 0 6", "M18.5 6.5a7.5 7.5 0 0 1 0 11") }
+
     /** Evening review: a crescent. */
     val Review: ImageVector by lazy { stroke("review", "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z") }
 

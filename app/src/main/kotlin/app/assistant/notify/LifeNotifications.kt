@@ -48,6 +48,7 @@ class LifeNotifications @Inject constructor(
         NotificationType.KEEP_IN_TOUCH -> touch()
         NotificationType.STUDY -> studyContent(row.refKey)
         NotificationType.RENEWAL -> renewalContent(row.refKey)
+        NotificationType.TAX -> taxContent(row.refKey)
         NotificationType.WEEKLY_PLAN -> NotificationContent(
             context.getString(R.string.week_notif_title),
             context.getString(R.string.week_notif_text),
@@ -178,6 +179,20 @@ class LifeNotifications @Inject constructor(
         return NotificationContent(context.getString(R.string.renew_notif_title, r.title, whenText), amount ?: r.note, "renewals")
     }
 
+    private fun taxContent(ref: String): NotificationContent? {
+        val d = app.assistant.domain.engine.tax.TaxRules.parseRef(ref) ?: return null
+        val days = app.assistant.domain.engine.tax.TaxRules.daysLeft(d, time.today())
+        if (days < 0) return null
+        val whenText = when (days) {
+            0 -> context.getString(R.string.date_when_today)
+            1 -> context.getString(R.string.date_when_tomorrow)
+            else -> context.getString(R.string.date_when_in_days, days)
+        }
+        val title = context.getString(taxDateLabel(d.kind))
+        val text = if (d.percent > 0) context.getString(R.string.tax_notif_advance, d.percent) else context.getString(R.string.tax_notif_itr)
+        return NotificationContent(context.getString(R.string.tax_notif_title, title, whenText), text, "tax")
+    }
+
     private suspend fun serviceContent(ref: String): NotificationContent? {
         val p = ref.split(':').takeIf { it.size == SERVICE_PARTS && it[0] == "service" } ?: return null
         val v = upkeep.vehicles().first().firstOrNull { it.id == p[1].toLongOrNull() } ?: return null
@@ -187,6 +202,15 @@ class LifeNotifications @Inject constructor(
             context.getString(R.string.service_notif_text, java.time.format.DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(due)),
             "vehicles",
         )
+    }
+
+    private fun taxDateLabel(k: app.assistant.domain.engine.tax.TaxDateKind): Int = when (k) {
+        app.assistant.domain.engine.tax.TaxDateKind.ADVANCE_1 -> R.string.tax_d_adv1
+        app.assistant.domain.engine.tax.TaxDateKind.ADVANCE_2 -> R.string.tax_d_adv2
+        app.assistant.domain.engine.tax.TaxDateKind.ADVANCE_3 -> R.string.tax_d_adv3
+        app.assistant.domain.engine.tax.TaxDateKind.ADVANCE_4 -> R.string.tax_d_adv4
+        app.assistant.domain.engine.tax.TaxDateKind.ITR -> R.string.tax_d_itr
+        app.assistant.domain.engine.tax.TaxDateKind.ITR_BELATED -> R.string.tax_d_itr_late
     }
 
     private suspend fun studyContent(ref: String): NotificationContent? {

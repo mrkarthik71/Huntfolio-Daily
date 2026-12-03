@@ -106,5 +106,8 @@ private val PERSONAL_SHORTCUTS = listOf(
     R.string.vehicle_button to Routes.VEHICLES,
     R.string.split_button to Routes.SPLIT,
     R.string.sos_button to Routes.EMERGENCY,
+    R.string.tax_button to Routes.TAX,
+    R.string.read_button to "readlater",
+    R.string.week_report_button to Routes.WEEK_REPORT,
     R.string.find_button_short to "findtasks",
 )

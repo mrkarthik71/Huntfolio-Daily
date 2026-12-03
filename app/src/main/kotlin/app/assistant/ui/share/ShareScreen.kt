@@ -110,6 +110,7 @@ fun ShareScreen(
     viewModel: ShareViewModel = hiltViewModel(),
     onFindTasks: ((String) -> Unit)? = null,
     onRenewal: ((String) -> Unit)? = null,
+    onReadLater: ((String) -> Unit)? = null,
 ) {
     val saved by viewModel.saved.collectAsStateWithLifecycle()
     var target by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(ShareTarget.TASK) }
@@ -146,6 +147,15 @@ fun ShareScreen(
             app.assistant.ui.designsystem.PillButton(
                 stringResource(R.string.renew_from_share),
                 onClick = { onRenewal(text) },
+                container = MaterialTheme.colorScheme.surfaceVariant,
+                content = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        val link = androidx.compose.runtime.remember(text) { app.assistant.domain.engine.reading.ReadLaterRules.find(text) }
+        if (onReadLater != null && saved == null && link != null) {
+            app.assistant.ui.designsystem.PillButton(
+                stringResource(R.string.read_from_share),
+                onClick = { onReadLater(text) },
                 container = MaterialTheme.colorScheme.surfaceVariant,
                 content = MaterialTheme.colorScheme.onSurface,
             )

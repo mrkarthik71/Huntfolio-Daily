@@ -33,4 +33,5 @@ fun notificationTypeLabel(type: NotificationType): Int = when (type) {
     NotificationType.KEEP_IN_TOUCH -> R.string.channel_keep_in_touch
     NotificationType.STUDY -> R.string.channel_study
     NotificationType.RENEWAL -> R.string.channel_renewal
+    NotificationType.TAX -> R.string.channel_tax
 }

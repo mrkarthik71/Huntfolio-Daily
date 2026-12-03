@@ -34,6 +34,10 @@
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- The phone's text-to-speech engine, for reading the brief aloud. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <application
@@ -119,6 +123,18 @@
             <intent-filter>
                 <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
             </intent-filter>
+        </receiver>
+
+        <!-- Study widget: today's study minutes and the study timer. -->
+        <receiver
+            android:name=".widget.StudyWidgetReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/study_widget_info" />
         </receiver>
 
         <receiver

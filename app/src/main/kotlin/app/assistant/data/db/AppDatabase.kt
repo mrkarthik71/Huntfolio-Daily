@@ -162,6 +162,8 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         app.assistant.data.db.entity.SplitGroupEntity::class,
         app.assistant.data.db.entity.SplitExpenseEntity::class,
         app.assistant.data.db.entity.EmergencyCardEntity::class,
+        app.assistant.data.db.entity.TaxEntryEntity::class,
+        app.assistant.data.db.entity.ReadItemEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -233,8 +235,10 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun upkeepDao(): app.assistant.data.db.dao.UpkeepDao
 
+    abstract fun paperDao(): app.assistant.data.db.dao.PaperDao
+
     companion object {
-        const val VERSION = 18
+        const val VERSION = 19
         const val FILE_NAME = "assistant.db"
     }
 }
@@ -244,7 +248,7 @@ val ALL_MIGRATIONS: Array<Migration> =
     arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
         MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
-        MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
+        MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
     )
 
 object DatabaseFactory {

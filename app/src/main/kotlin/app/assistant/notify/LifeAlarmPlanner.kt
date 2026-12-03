@@ -125,6 +125,9 @@ class LifeAlarmPlanner @Inject constructor(
             val service = app.assistant.domain.engine.upkeep.VehicleRules.alerts(upkeep.vehicles().first(), upkeep.vehicleLogs().first(), today, until)
             (renewals + service).associate { it.refKey to at(it.on, morning, zone, now) }
         }
+        plan(NotificationType.TAX, NotificationType.TAX in s.enabledTypes) {
+            app.assistant.domain.engine.tax.TaxRules.alerts(today, today.plusDays(1)).associate { (ref, day) -> ref to at(day, morning, zone, now) }
+        }
         armer.arm(alarms.earliest())
     }
 

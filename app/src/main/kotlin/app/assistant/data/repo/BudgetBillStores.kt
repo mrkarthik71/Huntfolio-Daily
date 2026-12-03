@@ -230,6 +230,8 @@ class RoomBillRepository @Inject constructor(
 
     override suspend fun proposePaid(transaction: TransactionId): Boolean {
         val txn = transactions.get(transaction) ?: return false
+        // One question per payment: once it was offered for a Bill, a later, nearer Bill does not bring it back.
+        if (dao.hasPaidProposalFor(transaction.value)) return false
         val unpaid = dao.unpaid().map { it.toDomain() }
         val match = BillRules.paidCandidate(txn, unpaid, time.zone()) ?: return false
         return dao.insertPaidProposal(BillPaidProposalEntity(transaction.value, match.id.value, OPEN)) != IGNORED

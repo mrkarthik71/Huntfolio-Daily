@@ -392,3 +392,16 @@ private val V18_SQL = listOf(
         "`conditions` TEXT NOT NULL, `medicines` TEXT NOT NULL, `contacts` TEXT NOT NULL, `doctor` TEXT NOT NULL, `insurance` TEXT NOT NULL, " +
         "`notes` TEXT NOT NULL, `on_lock_screen` INTEGER NOT NULL, PRIMARY KEY(`id`))",
 )
+
+val MIGRATION_18_19: Migration = object : Migration(18, 19) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `tax_entry` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `fy` INTEGER NOT NULL, `section` TEXT NOT NULL, " +
+                "`title` TEXT NOT NULL, `amount_paise` INTEGER NOT NULL, `paid_on` TEXT NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `read_item` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `url` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                "`added_on` TEXT NOT NULL, `read_on` TEXT, `note` TEXT NOT NULL)",
+        )
+    }
+}

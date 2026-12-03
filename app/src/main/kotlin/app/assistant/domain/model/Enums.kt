@@ -81,6 +81,9 @@ enum class NotificationType {
     /** A recharge, policy, PUC or document renewal coming up, or a vehicle service due. */
     RENEWAL,
 
+    /** An advance-tax instalment or the income-tax return date coming up (usual dates). */
+    TAX,
+
     /** Only where important dates are enabled (Requirement 68). */
     IMPORTANT_DATE,
 }
