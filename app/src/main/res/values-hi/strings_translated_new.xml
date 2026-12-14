@@ -617,4 +617,60 @@
         <item quantity="one">आपकी %1$d प्राथमिकता है: %2$s।</item>
         <item quantity="other">आपकी %1$d प्राथमिकताएँ हैं: %2$s।</item>
     </plurals>
+    <string name="channel_companion">Apex थ्रेड</string>
+    <string name="companion_brief_title">सुप्रभात। आज का हाल।</string>
+    <string name="companion_brief_first">सबसे पहले: %1$s</string>
+    <string name="companion_renew_title">%1$s का नवीनीकरण %2$s</string>
+    <string name="companion_tax_title">%1$s %2$s</string>
+    <string name="companion_bill_title">%1$s · %2$s देय %3$s</string>
+    <string name="companion_bill_body">भुगतान हो गया? Money में चिह्नित करें।</string>
+    <string name="companion_study_title">कल %1$s में पीछे रहे</string>
+    <string name="companion_study_body">%1$s हुआ, %2$s बाकी। आज जोड़ें?</string>
+    <string name="companion_follow_title">%1$s से फ़ॉलो-अप करें</string>
+    <string name="companion_wish_title">आज %1$s को शुभकामना दें</string>
+    <string name="companion_draft_ready">मैंने संदेश लिखा है। बदलें, फिर अपने ऐप से भेजें।</string>
+    <string name="companion_wish_birthday">जन्मदिन मुबारक! आने वाला साल शानदार हो।</string>
+    <string name="companion_wish_anniversary">सालगिरह मुबारक! आप दोनों को ढेरों खुशियाँ।</string>
+    <string name="companion_owed_title">%1$s पर %2$s बाकी · %3$d दिन</string>
+    <string name="companion_owed_text">नमस्ते %1$s, पहले वाले %2$s की याद दिला रहा हूँ। कोई जल्दी नहीं, जब हो सके।</string>
+    <string name="companion_touch_title">%1$s से बात करें</string>
+    <string name="companion_touch_text">नमस्ते %1$s, काफ़ी समय हो गया। कैसे हो?</string>
+    <string name="companion_read_title">%1$d सहेजे लिंक इंतज़ार में</string>
+    <string name="companion_read_body">एक पढ़ें या ढेर साफ़ करें।</string>
+    <string name="companion_caption">APEX से</string>
+    <string name="companion_open">खोलें</string>
+    <string name="companion_done">हो गया</string>
+    <string name="companion_snooze">कल</string>
+    <string name="companion_dismiss">हटाएँ</string>
+    <string name="companion_settings">Apex सेटिंग्स</string>
+    <string name="companion_notify_title">जब मेरी ज़रूरत हो तो बताएँ</string>
+    <string name="companion_notify_reason">फ़ैसलों और तैयार संदेशों के लिए एक अलर्ट। बाकी यहीं रहते हैं।</string>
+    <string name="companion_drafts_title">मेरे लिए संदेश तैयार करें</string>
+    <string name="companion_drafts_reason">शुभकामनाएँ, पैसे की याद और हालचाल। भेजते हमेशा आप ही हैं।</string>
+    <string name="draft_to">प्रति %1$s</string>
+    <string name="draft_hint">Apex खुद नहीं भेजता। अपने ऐप में Send दबाएँ।</string>
+    <string name="send_whatsapp">WhatsApp</string>
+    <string name="send_sms">SMS</string>
+    <string name="send_email">ईमेल</string>
+    <string name="send_other">अन्य ऐप</string>
+    <string name="send_no_app">भेजने के लिए कोई ऐप नहीं मिला</string>
+    <string name="ask_did_message">%1$s के लिए ड्राफ़्ट तैयार</string>
+    <plurals name="companion_brief_tasks">
+        <item quantity="one">आज %1$d काम</item>
+        <item quantity="other">आज %1$d काम</item>
+    </plurals>
+    <plurals name="companion_brief_events">
+        <item quantity="one">%1$d कार्यक्रम</item>
+        <item quantity="other">%1$d कार्यक्रम</item>
+    </plurals>
+    <plurals name="companion_brief_needs">
+        <item quantity="one">%1$d चीज़ आपकी राह देख रही</item>
+        <item quantity="other">%1$d चीज़ें आपकी राह देख रही हैं</item>
+    </plurals>
+    <plurals name="companion_notif_many">
+        <item quantity="one">%1$d चीज़ आपकी राह देख रही</item>
+        <item quantity="other">%1$d चीज़ें आपकी राह देख रही हैं</item>
+    </plurals>
+    <string name="ask_s_message_label">किसी को संदेश भेजें</string>
+    <string name="ask_s_message">"message "</string>
 </resources>

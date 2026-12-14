@@ -553,4 +553,60 @@
         <item quantity="one">You have %1$d priority: %2$s.</item>
         <item quantity="other">You have %1$d priorities: %2$s.</item>
     </plurals>
+    <string name="channel_companion">Apex thread</string>
+    <string name="companion_brief_title">Good morning. Here is today.</string>
+    <string name="companion_brief_first">First up: %1$s</string>
+    <string name="companion_renew_title">%1$s renews %2$s</string>
+    <string name="companion_tax_title">%1$s %2$s</string>
+    <string name="companion_bill_title">%1$s · %2$s due %3$s</string>
+    <string name="companion_bill_body">Paid already? Mark it in Money.</string>
+    <string name="companion_study_title">Behind on %1$s yesterday</string>
+    <string name="companion_study_body">%1$s done, %2$s left. Add it to today?</string>
+    <string name="companion_follow_title">Follow up with %1$s</string>
+    <string name="companion_wish_title">Wish %1$s today</string>
+    <string name="companion_draft_ready">I wrote a message. Edit it, then send from your app.</string>
+    <string name="companion_wish_birthday">Happy birthday! Wishing you a great year ahead.</string>
+    <string name="companion_wish_anniversary">Happy anniversary! Wishing you both many happy years.</string>
+    <string name="companion_owed_title">%1$s owes %2$s · %3$d days</string>
+    <string name="companion_owed_text">Hi %1$s, gentle reminder about the %2$s from earlier. No rush, whenever you can.</string>
+    <string name="companion_touch_title">Catch up with %1$s</string>
+    <string name="companion_touch_text">Hi %1$s, it has been a while. How are you doing?</string>
+    <string name="companion_read_title">%1$d saved links are waiting</string>
+    <string name="companion_read_body">Read one or clear the pile.</string>
+    <string name="companion_caption">FROM APEX</string>
+    <string name="companion_open">Open</string>
+    <string name="companion_done">Done</string>
+    <string name="companion_snooze">Tomorrow</string>
+    <string name="companion_dismiss">Dismiss</string>
+    <string name="companion_settings">Apex settings</string>
+    <string name="companion_notify_title">Tell me when something needs me</string>
+    <string name="companion_notify_reason">One alert for decisions and prepared messages. Heads-ups wait here.</string>
+    <string name="companion_drafts_title">Prepare messages for me</string>
+    <string name="companion_drafts_reason">Wishes, money reminders and catch-ups. You always send them yourself.</string>
+    <string name="draft_to">TO %1$s</string>
+    <string name="draft_hint">Apex never sends. You tap Send in your app.</string>
+    <string name="send_whatsapp">WhatsApp</string>
+    <string name="send_sms">SMS</string>
+    <string name="send_email">Email</string>
+    <string name="send_other">Other app</string>
+    <string name="send_no_app">No app found to send this</string>
+    <string name="ask_did_message">Draft ready for %1$s</string>
+    <plurals name="companion_brief_tasks">
+        <item quantity="one">%1$d task today</item>
+        <item quantity="other">%1$d tasks today</item>
+    </plurals>
+    <plurals name="companion_brief_events">
+        <item quantity="one">%1$d event</item>
+        <item quantity="other">%1$d events</item>
+    </plurals>
+    <plurals name="companion_brief_needs">
+        <item quantity="one">%1$d thing needs you</item>
+        <item quantity="other">%1$d things need you</item>
+    </plurals>
+    <plurals name="companion_notif_many">
+        <item quantity="one">%1$d thing needs you</item>
+        <item quantity="other">%1$d things need you</item>
+    </plurals>
+    <string name="ask_s_message_label">Message someone</string>
+    <string name="ask_s_message">"message "</string>
 </resources>

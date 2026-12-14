@@ -84,6 +84,9 @@ enum class NotificationType {
     /** An advance-tax instalment or the income-tax return date coming up (usual dates). */
     TAX,
 
+    /** The Apex thread: a decision or a prepared message waiting for the User. */
+    COMPANION,
+
     /** Only where important dates are enabled (Requirement 68). */
     IMPORTANT_DATE,
 }

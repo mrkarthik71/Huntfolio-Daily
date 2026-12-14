@@ -23,6 +23,9 @@ sealed interface AskAction {
     data class Talked(val name: String) : AskAction
 
     data class Journal(val text: String) : AskAction
+
+    /** A message the User wants to send; Apex only prepares it and hands it to their messaging app. */
+    data class SendMessage(val to: String, val text: String, val channel: app.assistant.domain.engine.companion.Channel) : AskAction
 }
 
 /**
@@ -65,6 +68,7 @@ object AskActions {
     @Suppress("ReturnCount", "CyclomaticComplexMethod") // one early return per command form, in priority order
     fun parse(raw: String, today: LocalDate): AskAction? {
         val text = raw.trim().trimEnd('.', '!')
+        app.assistant.domain.engine.companion.MessageCommand.parse(raw)?.let { return AskAction.SendMessage(it.to, it.text, it.channel) }
         journal.find(text)?.let { return AskAction.Journal(it.groupValues[1].trim()) }
         theyOwe.find(text)?.let { m -> amount(m.groupValues[2])?.let { return AskAction.Owe(m.groupValues[1].trim(), it, true, m.groupValues[3].trim()) } }
         iOwe.find(text)?.let { m -> amount(m.groupValues[2])?.let { return AskAction.Owe(m.groupValues[1].trim(), it, false, m.groupValues[3].trim()) } }

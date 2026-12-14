@@ -617,4 +617,60 @@
         <item quantity="one">உங்களுக்கு %1$d முன்னுரிமை: %2$s.</item>
         <item quantity="other">உங்களுக்கு %1$d முன்னுரிமைகள்: %2$s.</item>
     </plurals>
+    <string name="channel_companion">Apex உரையாடல்</string>
+    <string name="companion_brief_title">காலை வணக்கம். இன்றைய நிலை.</string>
+    <string name="companion_brief_first">முதலில்: %1$s</string>
+    <string name="companion_renew_title">%1$s புதுப்பித்தல் %2$s</string>
+    <string name="companion_tax_title">%1$s %2$s</string>
+    <string name="companion_bill_title">%1$s · %2$s செலுத்த %3$s</string>
+    <string name="companion_bill_body">செலுத்திவிட்டீர்களா? Money-இல் குறிக்கவும்.</string>
+    <string name="companion_study_title">நேற்று %1$s-இல் பின்தங்கினீர்கள்</string>
+    <string name="companion_study_body">%1$s முடிந்தது, %2$s மீதம். இன்று சேர்க்கவா?</string>
+    <string name="companion_follow_title">%1$s-உடன் தொடர்ந்து பேசுங்கள்</string>
+    <string name="companion_wish_title">இன்று %1$s-க்கு வாழ்த்துங்கள்</string>
+    <string name="companion_draft_ready">ஒரு செய்தி எழுதியுள்ளேன். திருத்தி, உங்கள் ஆப்பில் அனுப்புங்கள்.</string>
+    <string name="companion_wish_birthday">பிறந்தநாள் வாழ்த்துகள்! இந்த ஆண்டு சிறப்பாக அமையட்டும்.</string>
+    <string name="companion_wish_anniversary">திருமண நாள் வாழ்த்துகள்! இருவருக்கும் மகிழ்ச்சியான ஆண்டுகள்.</string>
+    <string name="companion_owed_title">%1$s தர வேண்டியது %2$s · %3$d நாள்</string>
+    <string name="companion_owed_text">வணக்கம் %1$s, முன்பு உள்ள %2$s பற்றி ஒரு நினைவூட்டல். அவசரமில்லை, முடிந்தபோது.</string>
+    <string name="companion_touch_title">%1$s-உடன் பேசுங்கள்</string>
+    <string name="companion_touch_text">வணக்கம் %1$s, நீண்ட நாளாகிவிட்டது. எப்படி இருக்கிறீர்கள்?</string>
+    <string name="companion_read_title">%1$d சேமித்த இணைப்புகள் காத்திருக்கின்றன</string>
+    <string name="companion_read_body">ஒன்றைப் படியுங்கள் அல்லது அழியுங்கள்.</string>
+    <string name="companion_caption">APEX-இடமிருந்து</string>
+    <string name="companion_open">திற</string>
+    <string name="companion_done">முடிந்தது</string>
+    <string name="companion_snooze">நாளை</string>
+    <string name="companion_dismiss">நீக்கு</string>
+    <string name="companion_settings">Apex அமைப்புகள்</string>
+    <string name="companion_notify_title">என் கவனம் தேவைப்படும்போது சொல்</string>
+    <string name="companion_notify_reason">முடிவுகள், தயாரான செய்திகளுக்கு ஒரு அறிவிப்பு. மற்றவை இங்கே காத்திருக்கும்.</string>
+    <string name="companion_drafts_title">எனக்கு செய்திகளைத் தயார் செய்</string>
+    <string name="companion_drafts_reason">வாழ்த்துகள், பண நினைவூட்டல், நலம் விசாரிப்பு. அனுப்புவது எப்போதும் நீங்களே.</string>
+    <string name="draft_to">%1$s-க்கு</string>
+    <string name="draft_hint">Apex தானாக அனுப்பாது. உங்கள் ஆப்பில் Send அழுத்துங்கள்.</string>
+    <string name="send_whatsapp">WhatsApp</string>
+    <string name="send_sms">SMS</string>
+    <string name="send_email">மின்னஞ்சல்</string>
+    <string name="send_other">வேறு ஆப்</string>
+    <string name="send_no_app">அனுப்ப ஆப் எதுவும் இல்லை</string>
+    <string name="ask_did_message">%1$s-க்கு வரைவு தயார்</string>
+    <plurals name="companion_brief_tasks">
+        <item quantity="one">இன்று %1$d பணி</item>
+        <item quantity="other">இன்று %1$d பணிகள்</item>
+    </plurals>
+    <plurals name="companion_brief_events">
+        <item quantity="one">%1$d நிகழ்வு</item>
+        <item quantity="other">%1$d நிகழ்வுகள்</item>
+    </plurals>
+    <plurals name="companion_brief_needs">
+        <item quantity="one">%1$d விஷயம் உங்களுக்காக</item>
+        <item quantity="other">%1$d விஷயங்கள் உங்களுக்காக</item>
+    </plurals>
+    <plurals name="companion_notif_many">
+        <item quantity="one">%1$d விஷயம் உங்களுக்காக</item>
+        <item quantity="other">%1$d விஷயங்கள் உங்களுக்காக</item>
+    </plurals>
+    <string name="ask_s_message_label">ஒருவருக்கு செய்தி அனுப்பு</string>
+    <string name="ask_s_message">"message "</string>
 </resources>

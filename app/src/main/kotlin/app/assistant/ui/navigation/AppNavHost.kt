@@ -241,7 +241,11 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                     },
                 ),
             ) { entry ->
-                app.assistant.ui.ask.AskScreen(onBack = { nav.popBackStack() }, startVoice = entry.arguments?.getBoolean("voice") == true)
+                app.assistant.ui.ask.AskScreen(
+                    onBack = { nav.popBackStack() },
+                    startVoice = entry.arguments?.getBoolean("voice") == true,
+                    onOpen = { route -> if (isOpenableRoute(route)) nav.navigate(route) { launchSingleTop = true } },
+                )
             }
             composable(Routes.INBOX) {
                 InboxHost(
@@ -352,6 +356,7 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                             nav.popBackStack()
                         }
                     },
+                    onOpen = { route -> if (isOpenableRoute(route)) nav.navigate(route) { launchSingleTop = true } },
                 )
             }
             composable(

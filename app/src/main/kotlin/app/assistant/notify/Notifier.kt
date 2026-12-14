@@ -132,6 +132,7 @@ class Notifier @Inject constructor(@param:ApplicationContext private val context
             NotificationType.STUDY -> R.string.channel_study
             NotificationType.RENEWAL -> R.string.channel_renewal
             NotificationType.TAX -> R.string.channel_tax
+            NotificationType.COMPANION -> R.string.channel_companion
         }
     }
 }

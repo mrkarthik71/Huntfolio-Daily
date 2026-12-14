@@ -74,6 +74,7 @@ class AppStartup @Inject constructor(
                     app.assistant.data.maintenance.MaintenanceDailyWorker.schedule(context)
                     app.assistant.data.health.HealthCheckWorker.schedule(context)
                     app.assistant.data.planner.ProactiveWorker.schedule(context)
+                    app.assistant.data.companion.CompanionWorker.schedule(context)
                     runCatching { reminders.sync() }
                     observeWidgetData()
                     observeReviewQueueForFallback()

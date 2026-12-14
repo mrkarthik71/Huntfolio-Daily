@@ -316,6 +316,30 @@ class ScreenshotTest {
     }
 
     @Test
+    fun askThread() {
+        val at = java.time.Instant.parse("2026-12-14T03:00:00Z")
+        val posts = listOf(
+            app.assistant.domain.engine.companion.ThreadPost(
+                1, "brief", app.assistant.domain.engine.companion.PostKind.BRIEF, at, "Good morning. Here is today.",
+                "4 tasks today · 2 events · 2 things need you", "today", null, app.assistant.domain.engine.companion.PostState.OPEN,
+            ),
+            app.assistant.domain.engine.companion.ThreadPost(
+                2, "bill", app.assistant.domain.engine.companion.PostKind.DECISION, at, "Power · ₹900 due tomorrow",
+                "Paid already? Mark it in Money.", "money", null, app.assistant.domain.engine.companion.PostState.OPEN,
+            ),
+            app.assistant.domain.engine.companion.ThreadPost(
+                3, "wish", app.assistant.domain.engine.companion.PostKind.DRAFT, at, "Wish Asha today",
+                "I wrote a message. Edit it, then send from your app.", null,
+                app.assistant.domain.engine.companion.MessageDraft("Asha", "Happy birthday! Wishing you a great year ahead."),
+                app.assistant.domain.engine.companion.PostState.OPEN,
+            ),
+        )
+        capture("06b-ask-thread") {
+            app.assistant.ui.ask.AskContent(app.assistant.ui.ask.AskUi(), onBack = {}, onAsk = {}, onClear = {}, thread = posts, onSettings = {})
+        }
+    }
+
+    @Test
     fun askConversation() {
         val cat = { n: String -> app.assistant.domain.model.BuiltinCategories.idOf(n)!! }
         val spends = buildList {

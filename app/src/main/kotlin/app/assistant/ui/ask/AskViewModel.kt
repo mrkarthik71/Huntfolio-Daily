@@ -147,6 +147,8 @@ class AskViewModel @Inject constructor(
                 )
                 AskAnswer.Did(a, r is app.assistant.domain.error.Outcome.Ok)
             }
+            // Nothing is sent or saved: the answer shows the draft with keys that open the User's own app.
+            is app.assistant.domain.engine.ask.AskAction.SendMessage -> AskAnswer.Did(a, true)
             is app.assistant.domain.engine.ask.AskAction.AddToList -> {
                 a.items.forEach { personal.addListItem(a.list, it, null) }
                 AskAnswer.Did(a, true)
@@ -221,6 +223,7 @@ class AskViewModel @Inject constructor(
                 .forEach { add("goal behind by ${it.daysBehind} days: ${it.name.take(CTX_TEXT)} at ${it.percent}%") }
             s.dates.filter { it.daysLeft in 0..DATE_DAYS }.sortedBy { it.daysLeft }.take(CTX_DATES)
                 .forEach { add("in ${it.daysLeft} days: ${it.title.take(CTX_TEXT)}") }
+            s.notes.sortedByDescending { it.createdOn }.take(CTX_NOTES).forEach { add("user asked to remember: ${it.text.take(CTX_TEXT)}") }
         }
         return lines.mapIndexed { i, l -> AdviceItem("c${i + 1}", l) }
     }
@@ -283,6 +286,7 @@ class AskViewModel @Inject constructor(
         const val CTX_BILLS = 3
         const val CTX_GOALS = 3
         const val CTX_DATES = 3
+        const val CTX_NOTES = 3
         const val CTX_TEXT = 60
     }
 }

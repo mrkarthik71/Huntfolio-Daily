@@ -96,15 +96,39 @@ private val GROUPS = listOf(
         Suggestion(R.string.ask_s_remember_label, R.string.ask_s_remember, prefillOnly = true),
         Suggestion(R.string.ask_s_remind),
         Suggestion(R.string.ask_s_recall),
+        Suggestion(R.string.ask_s_message_label, R.string.ask_s_message, prefillOnly = true),
     ),
 )
 
 /** Ask Apex: a CRED-style conversation over the User's own data, rule answers first. */
 @Composable
-fun AskScreen(onBack: () -> Unit, initialQuestion: String? = null, startVoice: Boolean = false, viewModel: AskViewModel = hiltViewModel()) {
+fun AskScreen(
+    onBack: () -> Unit,
+    initialQuestion: String? = null,
+    startVoice: Boolean = false,
+    onOpen: (String) -> Unit = {},
+    viewModel: AskViewModel = hiltViewModel(),
+    companion: app.assistant.ui.companion.CompanionViewModel = hiltViewModel(),
+) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val posts by companion.posts.collectAsStateWithLifecycle()
+    val notifyOn by companion.notifyOn.collectAsStateWithLifecycle()
+    val draftsOn by companion.draftsOn.collectAsStateWithLifecycle()
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val voice = rememberVoiceInput(viewModel::askSpoken)
-    AskContent(ui, onBack = onBack, onAsk = viewModel::ask, onClear = viewModel::clear, onVoice = voice)
+    AskContent(
+        ui,
+        onBack = onBack,
+        onAsk = viewModel::ask,
+        onClear = viewModel::clear,
+        onVoice = voice,
+        thread = posts,
+        threadActions = app.assistant.ui.companion.ThreadActions(onOpen, companion::done, companion::snooze, companion::dismiss),
+        onSettings = { settingsOpen = true },
+    )
+    if (settingsOpen) {
+        app.assistant.ui.companion.CompanionSettingsSheet(notifyOn, draftsOn, companion::setNotify, companion::setDrafts) { settingsOpen = false }
+    }
     LaunchedEffect(initialQuestion) { if (!initialQuestion.isNullOrBlank()) viewModel.ask(initialQuestion) }
     // The centre mic key opens Ask listening; only once, not again after rotation.
     var listened by rememberSaveable { mutableStateOf(false) }
@@ -118,11 +142,20 @@ fun AskScreen(onBack: () -> Unit, initialQuestion: String? = null, startVoice: B
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AskContent(ui: AskUi, onBack: () -> Unit, onAsk: (String) -> Unit, onClear: () -> Unit, onVoice: (() -> Unit)? = null) {
+fun AskContent(
+    ui: AskUi,
+    onBack: () -> Unit,
+    onAsk: (String) -> Unit,
+    onClear: () -> Unit,
+    onVoice: (() -> Unit)? = null,
+    thread: List<app.assistant.domain.engine.companion.ThreadPost> = emptyList(),
+    threadActions: app.assistant.ui.companion.ThreadActions = app.assistant.ui.companion.ThreadActions(),
+    onSettings: (() -> Unit)? = null,
+) {
     val scheme = MaterialTheme.colorScheme
     var draft by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
-    LaunchedEffect(ui.turns.size, ui.turns.lastOrNull()?.ai) { if (ui.turns.isNotEmpty()) list.animateScrollToItem(ui.turns.size) }
+    LaunchedEffect(ui.turns.size, ui.turns.lastOrNull()?.ai) { if (ui.turns.isNotEmpty()) list.animateScrollToItem(thread.size + ui.turns.size) }
     val send = {
         val q = draft
         draft = ""
@@ -134,6 +167,11 @@ fun AskContent(ui: AskUi, onBack: () -> Unit, onAsk: (String) -> Unit, onClear: 
             Spacer(Modifier.size(12.dp))
             Eyebrow(stringResource(R.string.ask_eyebrow), color = scheme.primary, modifier = Modifier.weight(1f))
             if (ui.turns.isNotEmpty()) TextButton(onClick = onClear) { Text(stringResource(R.string.ask_clear), color = scheme.onSurfaceVariant) }
+            if (onSettings != null) {
+                CircleIconButton(onClick = onSettings) {
+                    Icon(app.assistant.ui.designsystem.ApexIcons.Settings, stringResource(R.string.companion_settings), tint = scheme.onSurface)
+                }
+            }
         }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
@@ -152,7 +190,7 @@ fun AskContent(ui: AskUi, onBack: () -> Unit, onAsk: (String) -> Unit, onClear: 
                         },
                     )
                     Text(stringResource(R.string.ask_subtitle), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
-                    if (ui.turns.isEmpty()) {
+                    if (ui.turns.isEmpty() && thread.isEmpty()) {
                         var index = 1
                         GROUPS.forEach { (title, items) ->
                             Spacer(Modifier.size(8.dp))
@@ -168,6 +206,9 @@ fun AskContent(ui: AskUi, onBack: () -> Unit, onAsk: (String) -> Unit, onClear: 
                         }
                     }
                 }
+            }
+            items(thread, key = { "post-${it.id}" }) { post ->
+                app.assistant.ui.companion.ThreadPostCard(post, threadActions, Modifier.enterAnimated(1))
             }
             items(ui.turns, key = { it.id }) { turn ->
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -370,8 +411,12 @@ private fun DidAnswer(a: AskAnswer.Did) {
             app.assistant.domain.format.MoneyFormatter.format(act.amount),
         )
         is app.assistant.domain.engine.ask.AskAction.Settle -> stringResource(R.string.ask_did_settled, act.person)
+        is app.assistant.domain.engine.ask.AskAction.SendMessage -> stringResource(R.string.ask_did_message, act.to)
     }
     Text(line, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+    if (act is app.assistant.domain.engine.ask.AskAction.SendMessage) {
+        app.assistant.ui.companion.DraftCard(act.to, act.text, act.channel, Modifier.padding(top = 8.dp))
+    }
 }
 
 @Composable

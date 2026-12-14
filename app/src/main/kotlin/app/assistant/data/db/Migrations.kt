@@ -405,3 +405,15 @@ val MIGRATION_18_19: Migration = object : Migration(18, 19) {
         )
     }
 }
+
+val MIGRATION_19_20: Migration = object : Migration(19, 20) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `thread_post` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ref_key` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                "`created_at` INTEGER NOT NULL, `title` TEXT NOT NULL, `body` TEXT NOT NULL, `route` TEXT, `draft_to` TEXT, `draft_text` TEXT, " +
+                "`state` TEXT NOT NULL, `snoozed_until` TEXT)",
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_thread_post_ref_key` ON `thread_post` (`ref_key`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `companion_pref` (`id` INTEGER NOT NULL, `drafts_on` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+    }
+}
