@@ -88,7 +88,18 @@ object Routes {
     fun findTasks(text: String) = "findtasks?text=" + android.net.Uri.encode(text.take(FIND_TEXT_MAX))
     const val ORDERS = "orders"
     const val SHARE = "share?text={text}"
-    const val ASK_VOICE = "ask?voice={voice}"
+    const val ASK_VOICE = "ask?voice={voice}&q={q}"
+
+    /** Ask with a question already sent, such as "hook ideas for …" from the script editor. */
+    fun askAbout(question: String) = "ask?q=" + android.net.Uri.encode(question.take(FIND_TEXT_MAX))
+    const val CREATE = "create"
+    const val MORE = "more"
+    const val SCRIPT = "script/{id}"
+
+    fun script(id: Long) = "script/$id"
+    const val PROMPTER = "prompter/{id}"
+
+    fun prompter(id: Long) = "prompter/$id"
     const val TASK_PREFILL = "tasks/new?title={title}"
 
     fun taskPrefill(title: String) = "tasks/new?title=" + android.net.Uri.encode(title)
@@ -98,12 +109,29 @@ object Routes {
 
 private data class Tab(val route: String, val labelRes: Int, val selected: ImageVector, val unselected: ImageVector)
 
-private val TABS = buildList {
-    add(Tab(Routes.TODAY, R.string.nav_today, ApexIcons.Today, ApexIcons.Today))
-    add(Tab(Routes.PLAN, R.string.nav_plan, ApexIcons.Plan, ApexIcons.Plan))
-    // The Money tab exists only while the money phase is switched on (gradle.properties: phase.money).
-    if (FeatureFlags.MONEY) add(Tab(Routes.MONEY, R.string.nav_money, ApexIcons.Money, ApexIcons.Money))
-    add(Tab(Routes.INBOX, R.string.nav_inbox, ApexIcons.Inbox, ApexIcons.Inbox))
+/** Content creation and exam prep lead; everything else is one tap away under More. */
+private val TABS = listOf(
+    Tab(Routes.CREATE, R.string.nav_create, ApexIcons.Create, ApexIcons.Create),
+    Tab(Routes.STUDY, R.string.nav_study, ApexIcons.Study, ApexIcons.Study),
+    Tab(Routes.TODAY, R.string.nav_today, ApexIcons.Today, ApexIcons.Today),
+    Tab(Routes.MORE, R.string.nav_more, ApexIcons.More, ApexIcons.More),
+)
+private val TAB_ROUTES = TABS.map { it.route }.toSet()
+
+/** Screens opened from More that keep the bar, with More lit. */
+private val MORE_ROUTES = setOf(Routes.PLAN, Routes.MONEY, Routes.INBOX)
+
+/** Tabs replace the stack; anything else is pushed on top. */
+private fun androidx.navigation.NavHostController.openRoute(route: String) {
+    if (route in TAB_ROUTES) {
+        navigate(route) {
+            popUpTo(graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    } else {
+        navigate(route) { launchSingleTop = true }
+    }
 }
 
 /**
@@ -116,7 +144,7 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
-    val showBar = currentRoute in TABS.map { it.route }
+    val showBar = currentRoute in TAB_ROUTES || currentRoute in MORE_ROUTES
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val reduced = app.assistant.ui.designsystem.LocalReducedMotion.current
     val transitions = androidx.compose.runtime.remember(reduced) { CredTransitions(TABS.map { it.route }.toSet(), reduced) }
@@ -128,17 +156,7 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
         val route = startRoute?.route?.let { if (it == Routes.GOALS || it == Routes.TASKS) Routes.PLAN else it } ?: return@LaunchedEffect
         if (route == Routes.MONEY && !FeatureFlags.MONEY) return@LaunchedEffect
         if (!isOpenableRoute(route)) return@LaunchedEffect
-        runCatching {
-            if (route in TABS.map { it.route }) {
-                nav.navigate(route) {
-                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            } else {
-                nav.navigate(route) { launchSingleTop = true }
-            }
-        }
+        runCatching { nav.openRoute(route) }
     }
     Scaffold(
         containerColor = app.assistant.ui.designsystem.AssistantColors.Ground,
@@ -149,6 +167,7 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                 exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
             ) {
                 val selectedKey = TABS.firstOrNull { tab -> backStack?.destination?.hierarchy?.any { it.route == tab.route } == true }?.route
+                    ?: Routes.MORE.takeIf { currentRoute in MORE_ROUTES }
                 CredBottomBar(
                     items = TABS.map { CredBarItem(it.route, stringResource(it.labelRes), it.selected, it.unselected) },
                     selectedKey = selectedKey,
@@ -173,7 +192,7 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
             navController = nav,
             // Always Today: a launch route is opened on top of it (see the effect above), so a second
             // notification tap never rebuilds the graph.
-            startDestination = Routes.TODAY,
+            startDestination = Routes.CREATE,
             modifier = Modifier.fillMaxSize().padding(padding),
             enterTransition = { transitions.enter(this) },
             exitTransition = { transitions.exit(this) },
@@ -204,8 +223,9 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                                 content = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                             )
                         }
+                        app.assistant.ui.create.CreateTodayPanel(onOpen = { nav.openRoute(Routes.CREATE) })
                         app.assistant.ui.today.DoNextPanel()
-                        app.assistant.ui.study.StudyTodayPanel(onOpen = { nav.navigate(Routes.STUDY) })
+                        app.assistant.ui.study.StudyTodayPanel(onOpen = { nav.openRoute(Routes.STUDY) })
                         app.assistant.ui.today.HorizonTodayPanel(onOpenPlanner = { nav.navigate(Routes.HORIZON) }, onOpenPlans = { nav.navigate(Routes.PLANS) })
                         app.assistant.ui.settings.ConnectSourcesPanel(onOpen = { source -> sourceRoute(source)?.let(nav::navigate) })
                         app.assistant.ui.health.BodyTiles()
@@ -239,14 +259,35 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                         type = androidx.navigation.NavType.BoolType
                         defaultValue = false
                     },
+                    androidx.navigation.navArgument("q") {
+                        type = androidx.navigation.NavType.StringType
+                        defaultValue = ""
+                    },
                 ),
             ) { entry ->
                 app.assistant.ui.ask.AskScreen(
                     onBack = { nav.popBackStack() },
+                    initialQuestion = entry.arguments?.getString("q")?.takeIf { it.isNotBlank() },
                     startVoice = entry.arguments?.getBoolean("voice") == true,
-                    onOpen = { route -> if (isOpenableRoute(route)) nav.navigate(route) { launchSingleTop = true } },
+                    onOpen = { route -> if (isOpenableRoute(route)) nav.openRoute(route) },
                 )
             }
+            composable(Routes.CREATE) { app.assistant.ui.create.CreateScreen(onOpen = { id -> nav.navigate(Routes.script(id)) }) }
+            composable(Routes.MORE) { MoreScreen(onOpen = { route -> nav.navigate(route) { launchSingleTop = true } }) }
+            composable(
+                Routes.SCRIPT,
+                arguments = listOf(androidx.navigation.navArgument("id") { type = androidx.navigation.NavType.LongType }),
+            ) {
+                app.assistant.ui.create.ScriptScreen(
+                    onBack = { nav.popBackStack() },
+                    onPrompter = { id -> nav.navigate(Routes.prompter(id)) },
+                    onAsk = { q -> nav.navigate(Routes.askAbout(q)) },
+                )
+            }
+            composable(
+                Routes.PROMPTER,
+                arguments = listOf(androidx.navigation.navArgument("id") { type = androidx.navigation.NavType.LongType }),
+            ) { app.assistant.ui.create.PrompterScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.INBOX) {
                 InboxHost(
                     onCreateTask = { subject -> nav.navigate(Routes.taskPrefill(subject)) },
@@ -277,7 +318,7 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
             composable(Routes.OWED) { app.assistant.ui.life.OwedScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.STUDY) {
                 app.assistant.ui.study.StudyScreen(
-                    onBack = { nav.popBackStack() },
+                    onBack = null,
                     onOpenTimetable = { nav.navigate(Routes.TIMETABLE) },
                     onOpenTimer = { nav.navigate(Routes.pomodoro(it)) },
                 )
@@ -320,17 +361,7 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                 app.assistant.ui.study.PomodoroScreen(entry.arguments?.getString("subject").orEmpty(), onBack = { nav.popBackStack() })
             }
             composable(Routes.SEARCH) {
-                app.assistant.ui.search.SearchScreen(onBack = { nav.popBackStack() }, onOpen = { route ->
-                    if (route in TABS.map { it.route }) {
-                        nav.navigate(route) {
-                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    } else {
-                        nav.navigate(route)
-                    }
-                })
+                app.assistant.ui.search.SearchScreen(onBack = { nav.popBackStack() }, onOpen = { route -> nav.openRoute(route) })
             }
             composable(Routes.WEEK_AHEAD) { app.assistant.ui.today.WeekAheadScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.PLANS) {
@@ -356,7 +387,7 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                             nav.popBackStack()
                         }
                     },
-                    onOpen = { route -> if (isOpenableRoute(route)) nav.navigate(route) { launchSingleTop = true } },
+                    onOpen = { route -> if (isOpenableRoute(route)) nav.openRoute(route) },
                 )
             }
             composable(
@@ -461,7 +492,7 @@ private val OPENABLE = setOf(
     "today", "tasks", "plan", "money", "inbox", "ask", "share", "review", "settings", "goals", "subscriptions",
     "weekplan", "weekahead", "search", "owed", "findtasks", "plans", "horizon", "trips", "orders", "people",
     "notes", "lists", "journal", "focus", "year", "vault", "body", "study", "timetable", "pomodoro", "renewals", "vehicles", "split", "emergency",
-    "tax", "readlater", "weekreport",
+    "tax", "readlater", "weekreport", "create", "more", "script", "prompter",
 )
 private const val MAX_ROUTE = 2_000
 

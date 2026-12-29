@@ -10,6 +10,9 @@ Spec: `.kiro/specs/personal-assistant-android/` (requirements.md, design.md, tas
 - Single Gradle module `:app`; packages `ui`, `domain`, `data`, `ingest`, `parse`, `ai`, `notify`, `security`, `app`.
 - minSdk 26, targetSdk 35, compileSdk 36. AGP 8.13, Kotlin 2.2, Gradle 8.14.3.
 
+## Product focus
+Content creation comes first (ideas, script frameworks, a posting week, teleprompter: `ui/create`, `domain/engine/create`), exam prep second (Study). Keep Create calm: one idea box, Up next (max 3), Ideas; no filter chips or tile grids. Scripts are built from a `Framework` whose parts each carry a guiding question.
+
 ## Product rules (never break these)
 - Local-first: no user data leaves the device except a Redacted_Payload sent to the AI provider, mailbox requests to the user's mail server, or an Export_File the user creates. No account, no server storing user data.
 - Read-only: never send SMS or email, pay, cancel, reply, delete mail or write the calendar. Apex may prepare a message draft and hand it to the user's own messaging app (WhatsApp, SMS, email or a chooser) through an intent; the user taps Send there. No SEND_SMS permission, no sending by itself. Proactive drafts only when the user turns on "Prepare messages for me". Never dismiss or act on other apps' notifications. Changes inside the app happen only after the user accepts a proposal.
@@ -26,7 +29,7 @@ Spec: `.kiro/specs/personal-assistant-android/` (requirements.md, design.md, tas
 - Colour: graphite neutrals plus ONE signal orange (`AssistantColors.Signal`) for what is live, progress and the main action. Green = good/done, blue = admin/info. No gradients washes, no purple, no emoji.
 - Type: Space Grotesk for words, JetBrains Mono for every number, time, amount and uppercase caption (`Caption`, `AssistantType.Readout`).
 - Signature parts: the progress `Dial`, the breathing `LiveLight`, `ReadoutTile`, `ReadoutRow`, `KeyButton` (square raised key), `SignalButton` (round glowing orange key, used once: Ask), `ApexIcons` (custom stroke icons; no stock Material glyphs for navigation).
-- Navigation: console bottom bar with 4 tabs (Today, Plan, Money, Inbox) and the orange Ask key in the centre; selected tab sits pressed in a well. Settings opens from the key on Today. Pushed screens use `CredTopBar`. Max one hero per screen; short copy, no explanatory subtitles.
+- Navigation: console bottom bar with 4 tabs (Create, Study, Today, More) and the orange Ask key in the centre; selected tab sits pressed in a well. Plan, Money, Inbox, Vault and Settings live under More (the bar stays on Plan/Money/Inbox with More lit). Settings also opens from the key on Today. Pushed screens use `CredTopBar`. Max one hero per screen; short copy, no explanatory subtitles.
 - Motion: staggered lift on entry (`enterAnimated`), `pressScale` + haptics on every tappable surface, dials and numbers count up, live light breathes; pushed screens slide from the right over a receding parent, tabs fade-through; exits faster than entrances; `LocalReducedMotion` turns it all into plain fades.
 - Check new screens with the Robolectric ScreenshotTest before shipping.
 

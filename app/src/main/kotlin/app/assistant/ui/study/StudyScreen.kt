@@ -157,7 +157,7 @@ private enum class StudyTab(val label: Int) { DAYS(R.string.study_tab_days), WEE
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StudyScreen(onBack: () -> Unit, onOpenTimetable: () -> Unit, onOpenTimer: (String) -> Unit, viewModel: StudyViewModel = hiltViewModel()) {
+fun StudyScreen(onBack: (() -> Unit)?, onOpenTimetable: () -> Unit, onOpenTimer: (String) -> Unit, viewModel: StudyViewModel = hiltViewModel()) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val notify by viewModel.notifyOn.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf<String?>(null) } // template kind name, or "edit"
@@ -171,8 +171,12 @@ fun StudyScreen(onBack: () -> Unit, onOpenTimetable: () -> Unit, onOpenTimer: (S
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                KeyButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onClick = onBack)
-                Caption(stringResource(R.string.study_caption), Modifier.padding(start = 14.dp).weight(1f), color = MaterialTheme.colorScheme.primary)
+                if (onBack != null) KeyButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onClick = onBack)
+                Caption(
+                    stringResource(R.string.study_caption),
+                    Modifier.padding(start = if (onBack != null) 14.dp else 0.dp).weight(1f),
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 KeyButton(ApexIcons.Today, stringResource(R.string.timetable_title), onClick = onOpenTimetable)
                 KeyButton(
                     Icons.Filled.Add,

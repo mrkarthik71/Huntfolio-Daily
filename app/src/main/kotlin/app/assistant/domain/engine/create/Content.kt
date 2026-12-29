@@ -3,16 +3,17 @@ package app.assistant.domain.engine.create
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
-/** What a piece of content is. Spoken formats are timed by words; written ones by length. */
+/** Where the piece goes out. Spoken formats are timed by words; written ones are not. */
 enum class ContentFormat(val spoken: Boolean) {
-    SHORT(true),
-    LONG(true),
+    REEL(true),
+    YOUTUBE(true),
     POST(false),
     CAROUSEL(false),
-    STUDY(true),
+    EXAM(true),
 }
 
 /** Where a piece is on its way from idea to posted. Written formats skip filming and editing. */
@@ -20,8 +21,102 @@ enum class ContentStage { IDEA, SCRIPT, READY, FILMED, EDITED, POSTED }
 
 enum class Platform { INSTAGRAM, YOUTUBE, LINKEDIN, X, OTHER }
 
-/** One part of a script: what it is for, and what the creator wrote in it. */
-enum class SectionKind { HOOK, SETUP, POINT, STORY, INTRO, CHAPTER, OUTRO, SLIDE, CAPTION, CONCEPT, EXAMPLE, MISTAKE, QUIZ, RECAP, CTA }
+/** One part of a script. Each has its own guiding question in the editor. */
+enum class SectionKind {
+    TOPIC,
+    HOOK,
+    CLAIM,
+    COVER,
+    QUESTION,
+    ANSWER,
+    BIG_QUESTION,
+    SOLUTION,
+    PROBLEM,
+    CAUSE,
+    PROOF,
+    MYTH,
+    BELIEF,
+    FACT,
+    INSTEAD,
+    MISTAKE,
+    BEFORE,
+    TURN,
+    AFTER,
+    LESSON,
+    PROMISE,
+    STEP,
+    REASON,
+    EXAMPLE,
+    COUNTER,
+    STANCE,
+    CONCEPT,
+    QUIZ,
+    RECAP,
+    CHAPTER,
+    SLIDE,
+    SUMMARY,
+    CAPTION,
+    CTA,
+    ;
+
+    /** The parts that open a piece and have to stop the scroll. */
+    val opens: Boolean get() = this == HOOK || this == CLAIM || this == COVER
+
+    /** Parts that are written down but not said on camera. */
+    val spoken: Boolean get() = this != TOPIC && this != CAPTION
+}
+
+/**
+ * A way to think a piece through, part by part. The creator picks one; the parts appear in order,
+ * each asking the question that part should answer. [more] is the part that can be repeated.
+ */
+enum class Framework(val format: ContentFormat, val parts: List<SectionKind>, val more: SectionKind? = null) {
+    QUESTION_LADDER(
+        ContentFormat.REEL,
+        listOf(SectionKind.TOPIC, SectionKind.HOOK, SectionKind.QUESTION, SectionKind.ANSWER, SectionKind.BIG_QUESTION, SectionKind.SOLUTION, SectionKind.CTA),
+    ),
+    PROBLEM_SOLUTION(
+        ContentFormat.REEL,
+        listOf(SectionKind.HOOK, SectionKind.PROBLEM, SectionKind.CAUSE, SectionKind.SOLUTION, SectionKind.PROOF, SectionKind.CTA),
+    ),
+    MYTH_FACT(ContentFormat.REEL, listOf(SectionKind.HOOK, SectionKind.MYTH, SectionKind.BELIEF, SectionKind.FACT, SectionKind.INSTEAD, SectionKind.CTA)),
+    MISTAKES(
+        ContentFormat.REEL,
+        listOf(SectionKind.HOOK, SectionKind.MISTAKE, SectionKind.MISTAKE, SectionKind.MISTAKE, SectionKind.CTA),
+        SectionKind.MISTAKE,
+    ),
+    STORY(ContentFormat.REEL, listOf(SectionKind.HOOK, SectionKind.BEFORE, SectionKind.TURN, SectionKind.AFTER, SectionKind.LESSON, SectionKind.CTA)),
+    HOW_TO(
+        ContentFormat.REEL,
+        listOf(SectionKind.HOOK, SectionKind.PROMISE, SectionKind.STEP, SectionKind.STEP, SectionKind.STEP, SectionKind.CTA),
+        SectionKind.STEP,
+    ),
+    HOT_TAKE(ContentFormat.POST, listOf(SectionKind.CLAIM, SectionKind.REASON, SectionKind.EXAMPLE, SectionKind.COUNTER, SectionKind.STANCE, SectionKind.CTA)),
+    EXAM_EXPLAINER(
+        ContentFormat.EXAM,
+        listOf(SectionKind.HOOK, SectionKind.CONCEPT, SectionKind.EXAMPLE, SectionKind.MISTAKE, SectionKind.QUIZ, SectionKind.RECAP),
+        SectionKind.EXAMPLE,
+    ),
+    YOUTUBE_LONG(
+        ContentFormat.YOUTUBE,
+        listOf(SectionKind.HOOK, SectionKind.PROMISE, SectionKind.CHAPTER, SectionKind.CHAPTER, SectionKind.CHAPTER, SectionKind.RECAP, SectionKind.CTA),
+        SectionKind.CHAPTER,
+    ),
+    CAROUSEL(
+        ContentFormat.CAROUSEL,
+        listOf(
+            SectionKind.COVER,
+            SectionKind.SLIDE,
+            SectionKind.SLIDE,
+            SectionKind.SLIDE,
+            SectionKind.SLIDE,
+            SectionKind.SUMMARY,
+            SectionKind.CTA,
+            SectionKind.CAPTION,
+        ),
+        SectionKind.SLIDE,
+    ),
+}
 
 data class ScriptSection(val kind: SectionKind, val text: String)
 
@@ -31,6 +126,8 @@ data class ContentPiece(
     val format: ContentFormat,
     val stage: ContentStage,
     val platform: Platform,
+    /** Null until the creator picks one; an idea has no script yet. */
+    val framework: Framework?,
     val sections: List<ScriptSection>,
     val notes: String,
     val publishOn: LocalDate?,
@@ -41,13 +138,14 @@ data class ContentPiece(
     val createdAt: Instant,
     val updatedAt: Instant,
 ) {
-    val hook: String get() = sections.firstOrNull { it.kind == SectionKind.HOOK }?.text.orEmpty()
+    val hook: String get() = sections.firstOrNull { it.kind.opens }?.text.orEmpty()
+
+    val written: Boolean get() = sections.any { it.text.isNotBlank() }
 }
 
-/** Things worth fixing in a script before filming or posting. */
-enum class ScriptCheck { NO_HOOK, LONG_HOOK, TOO_SHORT, TOO_LONG, NO_CTA, WORDY_SLIDE, LONG_CAPTION, NO_DATE }
+/** Things worth fixing before filming or posting, most important first. */
+enum class ScriptCheck { NO_HOOK, LONG_HOOK, TOO_LONG, TOO_SHORT, NO_CTA, WORDY_SLIDE, LONG_CAPTION, NO_DATE }
 
-/** The empty scripts each format starts from, the stages it moves through, and how long it runs. */
 object ScriptRules {
     const val WORDS_PER_MINUTE = 150
     const val HOOK_WORDS = 15
@@ -56,23 +154,8 @@ object ScriptRules {
     const val TITLE_MAX = 120
     const val SECTION_MAX = 6_000
     private const val SECONDS = 60
-    private const val CAROUSEL_SLIDES = 5
 
-    fun template(format: ContentFormat): List<ScriptSection> = when (format) {
-        ContentFormat.SHORT -> listOf(SectionKind.HOOK, SectionKind.SETUP, SectionKind.POINT, SectionKind.POINT, SectionKind.POINT, SectionKind.CTA)
-        ContentFormat.LONG -> listOf(
-            SectionKind.HOOK,
-            SectionKind.INTRO,
-            SectionKind.CHAPTER,
-            SectionKind.CHAPTER,
-            SectionKind.CHAPTER,
-            SectionKind.OUTRO,
-            SectionKind.CTA,
-        )
-        ContentFormat.POST -> listOf(SectionKind.HOOK, SectionKind.STORY, SectionKind.POINT, SectionKind.CTA, SectionKind.CAPTION)
-        ContentFormat.CAROUSEL -> listOf(SectionKind.HOOK) + List(CAROUSEL_SLIDES) { SectionKind.SLIDE } + listOf(SectionKind.CTA, SectionKind.CAPTION)
-        ContentFormat.STUDY -> listOf(SectionKind.HOOK, SectionKind.CONCEPT, SectionKind.EXAMPLE, SectionKind.MISTAKE, SectionKind.QUIZ, SectionKind.RECAP)
-    }.map { ScriptSection(it, "") }
+    fun template(f: Framework): List<ScriptSection> = f.parts.map { ScriptSection(it, "") }
 
     fun stages(format: ContentFormat): List<ContentStage> =
         if (format.spoken) ContentStage.entries else listOf(ContentStage.IDEA, ContentStage.SCRIPT, ContentStage.READY, ContentStage.POSTED)
@@ -84,79 +167,131 @@ object ScriptRules {
         return if (i < 0) s.firstOrNull { it.ordinal > stage.ordinal } else s.getOrNull(i + 1)
     }
 
-    /** Seconds a run of target lengths allows: shortest and longest that still work. */
+    /** Shortest and longest run, in seconds, that still works for the format. */
     fun target(format: ContentFormat): IntRange? = when (format) {
-        ContentFormat.SHORT -> 15..90
-        ContentFormat.LONG -> 300..1_200
-        ContentFormat.STUDY -> 45..600
+        ContentFormat.REEL -> 15..90
+        ContentFormat.YOUTUBE -> 300..1_200
+        ContentFormat.EXAM -> 45..600
         else -> null
     }
 
     fun words(text: String): Int = text.split(Regex("\\s+")).count { it.any(Char::isLetterOrDigit) }
 
-    /** Spoken seconds for the script, captions and slides excluded. */
+    /** Spoken seconds: topic notes and captions are not said, so they do not count. */
     fun seconds(sections: List<ScriptSection>, wpm: Int = WORDS_PER_MINUTE): Int {
-        val w = sections.filter { it.kind != SectionKind.CAPTION }.sumOf { words(it.text) }
+        val w = sections.filter { it.kind.spoken }.sumOf { words(it.text) }
         return if (wpm <= 0) 0 else (w * SECONDS + wpm - 1) / wpm
     }
 
     fun checks(p: ContentPiece, wpm: Int = WORDS_PER_MINUTE): List<ScriptCheck> = buildList {
-        val written = p.sections.any { it.text.isNotBlank() }
-        if (p.hook.isBlank()) {
+        if (p.framework == null) return@buildList
+        val hookWords = words(p.hook)
+        if (hookWords == 0) {
             add(ScriptCheck.NO_HOOK)
-        } else if (words(p.hook) > HOOK_WORDS) {
+        } else if (hookWords > HOOK_WORDS) {
             add(ScriptCheck.LONG_HOOK)
         }
-        target(p.format)?.takeIf { written }?.let { range ->
-            val s = seconds(p.sections, wpm)
-            if (s < range.first) add(ScriptCheck.TOO_SHORT)
-            if (s > range.last) add(ScriptCheck.TOO_LONG)
+        if (p.format.spoken && p.written) {
+            target(p.format)?.let { range ->
+                val s = seconds(p.sections, wpm)
+                if (s > range.last) add(ScriptCheck.TOO_LONG)
+                if (s < range.first && p.stage >= ContentStage.READY) add(ScriptCheck.TOO_SHORT)
+            }
         }
-        if (written && p.format != ContentFormat.STUDY && p.sections.none { it.kind == SectionKind.CTA && it.text.isNotBlank() }) add(ScriptCheck.NO_CTA)
+        val cta = p.sections.filter { it.kind == SectionKind.CTA }
+        // Only once the rest is written: a missing ending is not news while the middle is still empty.
+        val restDone = p.sections.filter { it.kind != SectionKind.CTA }.all { it.text.isNotBlank() }
+        if (cta.isNotEmpty() && cta.all { it.text.isBlank() } && (restDone || p.stage >= ContentStage.READY)) add(ScriptCheck.NO_CTA)
         if (p.sections.any { it.kind == SectionKind.SLIDE && words(it.text) > SLIDE_WORDS }) add(ScriptCheck.WORDY_SLIDE)
         if (p.sections.any { it.kind == SectionKind.CAPTION && it.text.length > CAPTION_CHARS }) add(ScriptCheck.LONG_CAPTION)
         if (p.stage >= ContentStage.READY && p.stage != ContentStage.POSTED && p.publishOn == null) add(ScriptCheck.NO_DATE)
     }
 
-    /** The whole script as plain text, for the teleprompter and for sharing. */
-    fun plainText(p: ContentPiece): String = (listOf(p.title) + p.sections.filter { it.text.isNotBlank() }.map { it.text.trim() }).joinToString("\n\n")
+    /** The spoken script as plain text, for the teleprompter and for sharing. */
+    fun plainText(p: ContentPiece): String = (
+        listOf(p.title) + p.sections.filter { it.kind.spoken && it.text.isNotBlank() }.map { it.text.trim() } +
+            p.sections.filter { it.kind == SectionKind.CAPTION && it.text.isNotBlank() }.map { it.text.trim() }
+        )
+        .filter { it.isNotBlank() }.joinToString("\n\n")
 
-    /** A quick idea: the first line becomes the title, the rest goes to notes. */
-    fun idea(text: String, format: ContentFormat, now: Instant): ContentPiece? {
+    /** A quick idea: the first line is the title and the rest goes to notes. No framework yet. */
+    fun idea(text: String, now: Instant): ContentPiece? {
         val t = text.trim()
         if (t.isEmpty()) return null
         val title = t.lineSequence().first().trim().take(TITLE_MAX)
         val rest = t.substringAfter('\n', "").trim().take(SECTION_MAX)
-        return ContentPiece(0, title, format, ContentStage.IDEA, Platform.INSTAGRAM, template(format), rest, null, null, createdAt = now, updatedAt = now)
+        return ContentPiece(
+            0, title,
+            guessFormat(
+                t,
+            ),
+            ContentStage.IDEA, Platform.INSTAGRAM, null, emptyList(), rest, null, null, createdAt = now, updatedAt = now,
+        )
     }
 
-    /** Changes the format and keeps what was written, matched by kind and order. */
-    fun reformat(p: ContentPiece, format: ContentFormat): ContentPiece {
-        if (p.format == format) return p
+    /** Words in the idea hint at where it goes; a reel when nothing does. */
+    fun guessFormat(text: String): ContentFormat {
+        val t = text.lowercase()
+        return when {
+            Regex("\\bcarousel|\\bslides?\\b").containsMatchIn(t) -> ContentFormat.CAROUSEL
+            Regex("\\byoutube\\b|\\blong video|\\bvlog\\b").containsMatchIn(t) -> ContentFormat.YOUTUBE
+            Regex("\\b(linkedin|thread|tweet|post)\\b").containsMatchIn(t) -> ContentFormat.POST
+            Regex("\\b(exam|upsc|neet|jee|mcq|syllabus)\\b").containsMatchIn(t) -> ContentFormat.EXAM
+            else -> ContentFormat.REEL
+        }
+    }
+
+    /**
+     * Lays the piece out in another framework and keeps everything written: text goes to the first
+     * empty part of the same kind, the opener to the new opener, and the rest to the notes.
+     */
+    fun reframe(p: ContentPiece, f: Framework): ContentPiece {
+        if (p.framework == f) return p
         val left = p.sections.filter { it.text.isNotBlank() }.toMutableList()
-        val fresh = template(format).map { s ->
-            val match = left.firstOrNull { it.kind == s.kind }
+        val fresh = template(f).map { s ->
+            val match = left.firstOrNull { it.kind == s.kind } ?: left.firstOrNull { s.kind.opens && it.kind.opens }
             if (match != null) {
                 left.remove(match)
-                match
+                s.copy(text = match.text)
             } else {
                 s
             }
         }
-        // Anything without a place keeps its text in the notes, so nothing is lost.
         val extra = left.joinToString("\n\n") { it.text.trim() }
-        val notes = listOf(p.notes, extra).filter { it.isNotBlank() }.joinToString("\n\n")
-        val stage = if (p.stage in stages(format)) p.stage else stages(format).last { it.ordinal <= p.stage.ordinal }
-        return p.copy(format = format, sections = fresh, notes = notes, stage = stage)
+        val notes = listOf(p.notes, extra).filter { it.isNotBlank() }.joinToString("\n\n").take(SECTION_MAX)
+        val format = if (p.framework == null && !p.written) f.format else p.format
+        val stage = if (p.stage == ContentStage.IDEA) ContentStage.SCRIPT else p.stage
+        return p.copy(framework = f, sections = fresh, notes = notes, format = format, stage = fit(format, stage))
+    }
+
+    fun setFormat(p: ContentPiece, format: ContentFormat): ContentPiece = p.copy(format = format, stage = fit(format, p.stage))
+
+    /** The closest stage the format has: a post has no filming, so "filmed" becomes "ready". */
+    private fun fit(format: ContentFormat, stage: ContentStage): ContentStage =
+        if (stage in stages(format)) stage else stages(format).last { it.ordinal <= stage.ordinal }
+
+    /** Adds one more of the framework's repeatable part, after the last one. */
+    fun addPart(p: ContentPiece): ContentPiece {
+        val kind = p.framework?.more ?: return p
+        val at = p.sections.indexOfLast { it.kind == kind }.let { if (it < 0) p.sections.size else it + 1 }
+        return p.copy(sections = p.sections.toMutableList().apply { add(at, ScriptSection(kind, "")) })
+    }
+
+    /** Removes a repeated part; a framework always keeps at least one of each. */
+    fun removePart(p: ContentPiece, index: Int): ContentPiece {
+        val kind = p.sections.getOrNull(index)?.kind ?: return p
+        if (p.sections.count { it.kind == kind } <= 1) return p
+        return p.copy(sections = p.sections.filterIndexed { i, _ -> i != index })
     }
 }
 
-/** Counts for the Create tab: the week's goal, what is on the way, and free days to fill. */
-data class ContentWeek(val goal: Int, val posted: Int, val scheduled: Int, val streakWeeks: Int, val freeDays: List<LocalDate>)
+/** Counts for the Create tab: the week's goal and how it stands. */
+data class ContentWeek(val goal: Int, val posted: Int, val scheduled: Int, val streakWeeks: Int)
 
 object ContentPlan {
     const val GOAL_MIN = 1
     const val GOAL_MAX = 14
+    const val UP_NEXT = 3
     private const val STALE_IDEA_DAYS = 30L
     private const val STREAK_LOOKBACK = 52
     private const val WEEK = 7L
@@ -169,9 +304,8 @@ object ContentPlan {
     fun week(pieces: List<ContentPiece>, today: LocalDate, goal: Int): ContentWeek {
         val start = weekStart(today)
         val end = start.plusDays(WEEK - 1)
-        val upcoming = pieces.filter { it.stage != ContentStage.POSTED && it.publishOn != null && !it.publishOn.isBefore(today) && !it.publishOn.isAfter(end) }
-        val posted = postedIn(pieces, start, end)
-        return ContentWeek(goal, posted, upcoming.size, streak(pieces, today, goal), freeDays(pieces, today, goal - posted))
+        val scheduled = pieces.count { it.stage != ContentStage.POSTED && it.publishOn != null && !it.publishOn.isBefore(today) && !it.publishOn.isAfter(end) }
+        return ContentWeek(goal, postedIn(pieces, start, end), scheduled, streak(pieces, today, goal))
     }
 
     /** Whole past weeks in a row that met the goal, plus this one if it already has. */
@@ -188,29 +322,32 @@ object ContentPlan {
         return n
     }
 
+    /** Posts still missing for the week once everything scheduled goes out. */
+    fun gap(w: ContentWeek): Int = (w.goal - w.posted - w.scheduled).coerceAtLeast(0)
+
     /**
-     * Days left this week with nothing planned, spread out so posts do not bunch up; at most as many
-     * as the posts still needed to reach the goal.
+     * The few pieces to work on next: anything late or due first, then by date, then the ones
+     * furthest along. Ideas and posted pieces are listed elsewhere.
      */
-    fun freeDays(pieces: List<ContentPiece>, today: LocalDate, needed: Int): List<LocalDate> {
-        if (needed <= 0) return emptyList()
-        val end = weekStart(today).plusDays(WEEK - 1)
-        val taken = pieces.filter { it.stage != ContentStage.POSTED }.mapNotNull { it.publishOn }.toSet() +
-            pieces.mapNotNull { it.postedOn }.toSet()
-        val open = generateSequence(today) { it.plusDays(1) }.takeWhile { !it.isAfter(end) }.filter { it !in taken }.toList()
-        if (open.size <= needed) return open
-        val step = open.size.toDouble() / needed
-        return List(needed) { open[(it * step).toInt()] }
-    }
+    fun upNext(pieces: List<ContentPiece>, limit: Int = UP_NEXT): List<ContentPiece> =
+        pieces.filter { it.stage != ContentStage.IDEA && it.stage != ContentStage.POSTED }
+            .sortedWith(
+                compareBy<ContentPiece, LocalDate?>(nullsLast<LocalDate>()) {
+                    it.publishOn
+                }.thenByDescending { it.stage.ordinal }.thenByDescending { it.updatedAt },
+            )
+            .take(limit)
+
+    fun ideas(pieces: List<ContentPiece>): List<ContentPiece> = pieces.filter { it.stage == ContentStage.IDEA }.sortedByDescending { it.createdAt }
+
+    fun posted(pieces: List<ContentPiece>): List<ContentPiece> =
+        pieces.filter { it.stage == ContentStage.POSTED }.sortedWith(compareByDescending<ContentPiece, LocalDate?>(nullsLast<LocalDate>()) { it.postedOn })
 
     fun dueToday(pieces: List<ContentPiece>, today: LocalDate): List<ContentPiece> = pieces.filter { it.stage != ContentStage.POSTED && it.publishOn == today }
 
     fun overdue(pieces: List<ContentPiece>, today: LocalDate): List<ContentPiece> =
         pieces.filter { it.stage != ContentStage.POSTED && it.publishOn?.isBefore(today) == true }
 
-    fun staleIdeas(pieces: List<ContentPiece>, today: LocalDate, zone: java.time.ZoneId): List<ContentPiece> =
+    fun staleIdeas(pieces: List<ContentPiece>, today: LocalDate, zone: ZoneId): List<ContentPiece> =
         pieces.filter { it.stage == ContentStage.IDEA && ChronoUnit.DAYS.between(it.createdAt.atZone(zone).toLocalDate(), today) >= STALE_IDEA_DAYS }
-
-    fun byStage(pieces: List<ContentPiece>): Map<ContentStage, List<ContentPiece>> =
-        ContentStage.entries.associateWith { s -> pieces.filter { it.stage == s }.sortedWith(compareBy(nullsLast()) { it.publishOn }) }
 }

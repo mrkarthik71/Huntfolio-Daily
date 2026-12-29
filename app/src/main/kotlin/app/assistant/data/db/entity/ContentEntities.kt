@@ -12,6 +12,7 @@ data class ContentPieceEntity(
     val format: String,
     val stage: String,
     val platform: String,
+    val framework: String?,
     val notes: String,
     @ColumnInfo(name = "publish_on") val publishOn: String?,
     @ColumnInfo(name = "posted_on") val postedOn: String?,

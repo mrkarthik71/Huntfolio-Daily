@@ -32,4 +32,11 @@ class MessageCommandTest {
         assertTrue(a is AskAction.SendMessage)
         assertEquals("Priya", (a as AskAction.SendMessage).to)
     }
+
+    @Test
+    fun ideaCommandsSaveIdeasNotMessages() {
+        val d = LocalDate.of(2026, 12, 29)
+        assertEquals(AskAction.AddIdea("budget in 60 seconds"), AskActions.parse("idea: budget in 60 seconds", d))
+        assertEquals(AskAction.AddIdea("morning routine for exam days"), AskActions.parse("reel idea morning routine for exam days", d))
+    }
 }

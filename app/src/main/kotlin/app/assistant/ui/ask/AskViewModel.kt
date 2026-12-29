@@ -83,6 +83,7 @@ class AskViewModel @Inject constructor(
     private val habitStore: app.assistant.domain.port.HabitStore,
     private val followUps: app.assistant.domain.port.FollowUpStore,
     private val notify: app.assistant.ui.life.NotifySwitch,
+    private val content: app.assistant.domain.port.ContentStore,
     private val personal: app.assistant.domain.port.PersonalStore,
 ) : ViewModel() {
     private val _ui = MutableStateFlow(AskUi())
@@ -149,6 +150,11 @@ class AskViewModel @Inject constructor(
             }
             // Nothing is sent or saved: the answer shows the draft with keys that open the User's own app.
             is app.assistant.domain.engine.ask.AskAction.SendMessage -> AskAnswer.Did(a, true)
+            is app.assistant.domain.engine.ask.AskAction.AddIdea -> {
+                val idea = app.assistant.domain.engine.create.ScriptRules.idea(a.text, now)
+                if (idea != null) content.save(idea)
+                AskAnswer.Did(a, idea != null)
+            }
             is app.assistant.domain.engine.ask.AskAction.AddToList -> {
                 a.items.forEach { personal.addListItem(a.list, it, null) }
                 AskAnswer.Did(a, true)

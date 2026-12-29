@@ -3,6 +3,7 @@ package app.assistant.ui.create
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +38,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.assistant.R
 import app.assistant.domain.engine.create.ScriptRules
-import app.assistant.domain.engine.create.SectionKind
 import app.assistant.ui.designsystem.AssistantColors
 import app.assistant.ui.designsystem.Caption
 import app.assistant.ui.designsystem.KeyButton
@@ -51,17 +51,16 @@ import app.assistant.ui.designsystem.PillButton
 fun PrompterScreen(onBack: () -> Unit, viewModel: ScriptViewModel = androidx.hilt.navigation.compose.hiltViewModel()) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val p = draft ?: return
-    val spoken = p.sections.filter { it.kind != SectionKind.CAPTION && it.text.isNotBlank() }
+    val spoken = p.sections.filter { it.kind.spoken && it.text.isNotBlank() }
     var playing by rememberSaveable { mutableStateOf(false) }
     var wpm by rememberSaveable { mutableIntStateOf(ScriptRules.WORDS_PER_MINUTE) }
-    var size by rememberSaveable { mutableIntStateOf(DEFAULT_SP) }
     val scroll = rememberScrollState()
     val view = LocalView.current
     DisposableEffect(Unit) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    LaunchedEffect(playing, wpm, size, scroll.maxValue) {
+    LaunchedEffect(playing, wpm, scroll.maxValue) {
         if (!playing || scroll.maxValue == 0) return@LaunchedEffect
         val total = ScriptRules.seconds(spoken, wpm) * MS
         val left = (scroll.maxValue - scroll.value).toFloat() / scroll.maxValue
@@ -73,10 +72,15 @@ fun PrompterScreen(onBack: () -> Unit, viewModel: ScriptViewModel = androidx.hil
         playing = false
     }
     Box(Modifier.fillMaxSize().background(AssistantColors.Ground)) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll).statusBarsPadding().padding(horizontal = 24.dp)) {
+        // Tapping anywhere on the text starts or stops the scroll, so the creator never hunts for a key.
+        Column(
+            Modifier.fillMaxSize().verticalScroll(scroll)
+                .clickable(interactionSource = null, indication = null, onClickLabel = stringResource(R.string.create_play)) { playing = !playing }
+                .statusBarsPadding().padding(horizontal = 24.dp),
+        ) {
             Spacer(Modifier.height(SCREEN_PAD.dp))
             spoken.forEach { s ->
-                Text(s.text.trim(), fontSize = size.sp, lineHeight = (size * LINE).sp, color = MaterialTheme.colorScheme.onBackground)
+                Text(s.text.trim(), fontSize = TEXT_SP.sp, lineHeight = (TEXT_SP * LINE).sp, color = MaterialTheme.colorScheme.onBackground)
                 Spacer(Modifier.height(28.dp))
             }
             Spacer(Modifier.height(SCREEN_PAD.dp))
@@ -95,15 +99,6 @@ fun PrompterScreen(onBack: () -> Unit, viewModel: ScriptViewModel = androidx.hil
             PillButton("+", {
                 wpm = (wpm + WPM_STEP).coerceAtMost(WPM_MAX)
             }, container = MaterialTheme.colorScheme.surfaceVariant, content = MaterialTheme.colorScheme.onSurface)
-            PillButton("A", {
-                size = if (size >=
-                    SP_MAX
-                ) {
-                    SP_MIN
-                } else {
-                    size + SP_STEP
-                }
-            }, container = MaterialTheme.colorScheme.surfaceVariant, content = MaterialTheme.colorScheme.onSurface)
             PillButton(
                 stringResource(if (playing) R.string.create_pause else R.string.create_play),
                 { playing = !playing },
@@ -114,10 +109,7 @@ fun PrompterScreen(onBack: () -> Unit, viewModel: ScriptViewModel = androidx.hil
     }
 }
 
-private const val DEFAULT_SP = 34
-private const val SP_MIN = 26
-private const val SP_MAX = 50
-private const val SP_STEP = 6
+private const val TEXT_SP = 36
 private const val LINE = 1.3f
 private const val WPM_MIN = 90
 private const val WPM_MAX = 220

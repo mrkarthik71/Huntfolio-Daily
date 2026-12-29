@@ -65,6 +65,7 @@ class CompanionRunner @Inject constructor(
     private val paper: PaperStore,
     private val tasks: TaskRepository,
     private val calendar: CalendarRepository,
+    private val content: app.assistant.domain.port.ContentStore,
 ) : CompanionAgent {
     private val lock = Mutex()
 
@@ -75,6 +76,7 @@ class CompanionRunner @Inject constructor(
     private suspend fun pass() {
         val today = time.today()
         val now = time.now()
+        val pieces = safe { content.piecesNow() }
         val facts = CompanionFacts(
             today = today,
             renewals = safe { upkeep.renewals().first() },
@@ -89,6 +91,13 @@ class CompanionRunner @Inject constructor(
             catchUp = safe { app.assistant.domain.engine.life.TouchAlerts.due(personal.people().first(), today) },
             unreadStale = runCatching { app.assistant.domain.engine.reading.ReadLaterRules.staleCount(paper.readItems().first(), today) }.getOrDefault(0),
             drafts = runCatching { store.draftsOn().first() }.getOrDefault(false),
+            content = pieces.filter { it.stage != app.assistant.domain.engine.create.ContentStage.POSTED }
+                .mapNotNull { p -> p.publishOn?.let { app.assistant.domain.engine.companion.ContentDue(p.id, p.title, it) } },
+            contentGap = runCatching {
+                app.assistant.domain.engine.create.ContentPlan.gap(
+                    app.assistant.domain.engine.create.ContentPlan.week(pieces, today, content.weekGoal().first()),
+                )
+            }.getOrDefault(0),
         )
         val signals = CompanionRules.signals(facts)
         val posts = signals.map { post(it, now) }
@@ -175,6 +184,16 @@ class CompanionRunner @Inject constructor(
                 context.getString(R.string.companion_touch_title, s.subject),
                 context.getString(R.string.companion_draft_ready),
                 MessageDraft(s.subject, context.getString(R.string.companion_touch_text, s.subject)),
+            )
+            SignalKind.CONTENT_DUE -> Triple(
+                context.getString(if (s.days < 0) R.string.companion_post_late_title else R.string.companion_post_title, s.subject),
+                context.getString(R.string.companion_post_body),
+                null,
+            )
+            SignalKind.CONTENT_GAP -> Triple(
+                context.resources.getQuantityString(R.plurals.companion_gap_title, s.days, s.days),
+                context.getString(R.string.companion_gap_body),
+                null,
             )
             SignalKind.READ_PILE -> Triple(context.getString(R.string.companion_read_title, s.days), context.getString(R.string.companion_read_body), null)
         }

@@ -412,6 +412,7 @@ private fun DidAnswer(a: AskAnswer.Did) {
         )
         is app.assistant.domain.engine.ask.AskAction.Settle -> stringResource(R.string.ask_did_settled, act.person)
         is app.assistant.domain.engine.ask.AskAction.SendMessage -> stringResource(R.string.ask_did_message, act.to)
+        is app.assistant.domain.engine.ask.AskAction.AddIdea -> stringResource(R.string.ask_did_idea, act.text)
     }
     Text(line, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
     if (act is app.assistant.domain.engine.ask.AskAction.SendMessage) {

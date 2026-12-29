@@ -1,10 +1,12 @@
 package app.assistant.ui.create
 
 import android.content.Intent
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,27 +17,33 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,18 +51,21 @@ import app.assistant.R
 import app.assistant.domain.engine.create.ContentFormat
 import app.assistant.domain.engine.create.ContentPiece
 import app.assistant.domain.engine.create.ContentStage
+import app.assistant.domain.engine.create.Framework
 import app.assistant.domain.engine.create.Platform
 import app.assistant.domain.engine.create.ScriptRules
-import app.assistant.domain.engine.create.SectionKind
 import app.assistant.ui.common.formatShortDate
+import app.assistant.ui.designsystem.ApexIcons
 import app.assistant.ui.designsystem.AssistantColors
 import app.assistant.ui.designsystem.Caption
 import app.assistant.ui.designsystem.KeyButton
 import app.assistant.ui.designsystem.PillButton
-import app.assistant.ui.designsystem.ReadoutTile
 import app.assistant.ui.designsystem.consoleGround
 import app.assistant.ui.designsystem.enterAnimated
+import app.assistant.ui.designsystem.pressScale
+import app.assistant.ui.designsystem.raisedPanel
 import app.assistant.ui.designsystem.recessedWell
+import app.assistant.ui.life.LifeSheet
 import app.assistant.ui.life.OptionKey
 import java.time.LocalDate
 
@@ -63,8 +74,9 @@ data class ScriptActions(
     val onBack: () -> Unit = {},
     val onTitle: (String) -> Unit = {},
     val onSection: (Int, String) -> Unit = { _, _ -> },
-    val onAddSection: (SectionKind) -> Unit = {},
-    val onRemoveSection: (Int) -> Unit = {},
+    val onAddPart: () -> Unit = {},
+    val onRemovePart: (Int) -> Unit = {},
+    val onFramework: (Framework) -> Unit = {},
     val onFormat: (ContentFormat) -> Unit = {},
     val onPlatform: (Platform) -> Unit = {},
     val onStage: (ContentStage) -> Unit = {},
@@ -89,8 +101,7 @@ fun ScriptScreen(
     val context = LocalContext.current
     val p = draft ?: return
     val chooser = stringResource(R.string.create_share)
-    val hookQuestion =
-        stringResource(R.string.create_ask_hooks_q, stringResource(formatLabel(p.format)).lowercase(), p.title.ifBlank { p.notes }.take(HOOK_TOPIC))
+    val hookQuestion = stringResource(R.string.create_ask_hooks_q, stringResource(formatLabel(p.format)), p.title.ifBlank { p.notes }.take(HOOK_TOPIC))
     ScriptContent(
         p,
         viewModel.today,
@@ -99,8 +110,9 @@ fun ScriptScreen(
             onBack = onBack,
             onTitle = viewModel::setTitle,
             onSection = viewModel::setSection,
-            onAddSection = viewModel::addSection,
-            onRemoveSection = viewModel::removeSection,
+            onAddPart = viewModel::addPart,
+            onRemovePart = viewModel::removePart,
+            onFramework = viewModel::setFramework,
             onFormat = viewModel::setFormat,
             onPlatform = viewModel::setPlatform,
             onStage = viewModel::setStage,
@@ -122,31 +134,23 @@ fun ScriptScreen(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The writing screen: title, framework and the parts to fill in, with the running time at the top.
+ * Format, stage, date and notes sit behind the details key; the rest behind the menu.
+ */
 @Composable
-@Suppress("CyclomaticComplexMethod") // one item per part of the editor
 fun ScriptContent(p: ContentPiece, today: LocalDate, subjects: List<StudyTopic>, actions: ScriptActions) {
     val scheme = MaterialTheme.colorScheme
-    val seconds = ScriptRules.seconds(p.sections)
-    val words = p.sections.filter { it.kind != SectionKind.CAPTION }.sumOf { ScriptRules.words(it.text) }
-    val checks = ScriptRules.checks(p)
+    var details by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val check = ScriptRules.checks(p).firstOrNull()
+    val fw = p.framework
     LazyColumn(
         Modifier.fillMaxSize().consoleGround().imePadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 48.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                KeyButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onClick = actions.onBack)
-                Caption(stringResource(formatLabel(p.format)), Modifier.padding(start = 6.dp).weight(1f), color = scheme.primary)
-                if (p.format.spoken &&
-                    p.id > 0
-                ) {
-                    KeyButton(Icons.Filled.PlayArrow, stringResource(R.string.create_prompter), onClick = actions.onPrompter, tint = scheme.primary)
-                }
-                KeyButton(Icons.Filled.Share, stringResource(R.string.create_share), onClick = actions.onShare)
-            }
-        }
+        item { TopRow(p, actions) { details = true } }
         item {
             Box(Modifier.enterAnimated(0)) {
                 if (p.title.isEmpty()) {
@@ -165,104 +169,146 @@ fun ScriptContent(p: ContentPiece, today: LocalDate, subjects: List<StudyTopic>,
                 )
             }
         }
-        item {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ContentFormat.entries.forEach { f -> OptionKey(stringResource(formatLabel(f)), f == p.format, { actions.onFormat(f) }) }
+        if (fw == null) {
+            // An idea with no script yet: choosing how to think it through is the first step.
+            item { Caption(stringResource(R.string.create_pick_framework), color = scheme.primary) }
+            items(Framework.entries, key = { it.name }) { f -> FrameworkCard(f, false) { actions.onFramework(f) } }
+        } else {
+            item { FrameworkLine(fw) { picking = true } }
+            if (check != null) {
+                item { Text(stringResource(checkLabel(check)), style = MaterialTheme.typography.bodyMedium, color = AssistantColors.Signal) }
             }
-        }
-        item {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ScriptRules.stages(p.format).forEach { s -> OptionKey(stringResource(stageLabel(s)), s == p.stage, { actions.onStage(s) }) }
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (p.format.spoken) {
-                    val target = ScriptRules.target(p.format)
-                    ReadoutTile(
-                        stringResource(R.string.create_runtime),
-                        clock(seconds),
-                        Modifier.weight(1f),
-                        note = target?.let { stringResource(R.string.create_target, clock(it.first), clock(it.last)) },
+            itemsIndexed(p.sections, key = { i, s -> "$i-${s.kind}" }) { i, _ -> SectionField(i, p, actions) }
+            fw.more?.let { more ->
+                item {
+                    PillButton(
+                        stringResource(R.string.create_add_part, stringResource(sectionLabel(more))),
+                        actions.onAddPart,
+                        container = scheme.surfaceVariant,
+                        content = scheme.onSurface,
                     )
                 }
-                ReadoutTile(stringResource(R.string.create_words), words.toString(), Modifier.weight(1f))
             }
         }
-        if (checks.isNotEmpty()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    checks.forEach { c ->
-                        Text("• " + stringResource(checkLabel(c)), style = MaterialTheme.typography.bodyMedium, color = AssistantColors.Signal)
-                    }
+    }
+    if (details) DetailsSheet(p, today, subjects, actions) { details = false }
+    if (picking && fw != null) {
+        LifeSheet(stringResource(R.string.create_framework), { picking = false }) {
+            Framework.entries.forEach { f ->
+                FrameworkCard(f, f == fw) {
+                    actions.onFramework(f)
+                    picking = false
                 }
             }
-        }
-        itemsIndexed(p.sections, key = { i, s -> "$i-${s.kind}" }) { i, s ->
-            SectionField(i, p, s.kind, s.text, actions)
-        }
-        item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                addable(p.format).forEach { k ->
-                    PillButton("+ " + stringResource(sectionLabel(k)), {
-                        actions.onAddSection(k)
-                    }, container = scheme.surfaceVariant, content = scheme.onSurface)
-                }
-                PillButton(stringResource(R.string.create_ask_hooks), actions.onAskHooks, container = scheme.surfaceVariant, content = scheme.primary)
-            }
-        }
-        item { PublishRow(p, today, actions) }
-        item {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Platform.entries.forEach { pf -> OptionKey(stringResource(platformLabel(pf)), pf == p.platform, { actions.onPlatform(pf) }) }
-            }
-        }
-        if (p.format == ContentFormat.STUDY && subjects.isNotEmpty()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Caption(stringResource(R.string.create_exam_topic))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        subjects.forEach { t ->
-                            val on = t.subject.equals(p.subject, ignoreCase = true)
-                            OptionKey(t.subject, on, { actions.onTopic(if (on) null else t) })
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Caption(stringResource(R.string.create_notes))
-                WellField(p.notes, stringResource(R.string.create_notes_hint), actions.onNotes, MaterialTheme.typography.bodyLarge)
-            }
-        }
-        item {
-            TextButton(onClick = actions.onDelete) { Text(stringResource(R.string.life_delete), color = scheme.error) }
         }
     }
 }
 
 @Composable
-private fun SectionField(index: Int, p: ContentPiece, kind: SectionKind, text: String, actions: ScriptActions) {
+private fun TopRow(p: ContentPiece, actions: ScriptActions, onDetails: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val canRemove = p.sections.count { it.kind == kind } > 1
+    var menu by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        KeyButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onClick = actions.onBack)
+        Column(Modifier.weight(1f).padding(start = 6.dp)) {
+            Caption(stringResource(formatLabel(p.format)) + " · " + stringResource(stageLabel(p.stage)), color = scheme.primary)
+            val target = ScriptRules.target(p.format)
+            if (p.format.spoken && p.framework != null) {
+                val secs = ScriptRules.seconds(p.sections)
+                val over = target != null && secs > target.last
+                Text(
+                    clock(secs) + (target?.let { " / " + clock(it.last) } ?: ""),
+                    style = inlineReadout(),
+                    color = if (over) AssistantColors.Signal else scheme.onBackground,
+                )
+            }
+        }
+        KeyButton(ApexIcons.Settings, stringResource(R.string.create_details), onClick = onDetails)
+        Box {
+            KeyButton(Icons.Filled.MoreVert, stringResource(R.string.create_more), onClick = { menu = true })
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = AssistantColors.PanelTop) {
+                if (p.format.spoken && p.id > 0) {
+                    MenuItem(stringResource(R.string.create_prompter)) {
+                        menu = false
+                        actions.onPrompter()
+                    }
+                }
+                MenuItem(stringResource(R.string.create_ask_hooks)) {
+                    menu = false
+                    actions.onAskHooks()
+                }
+                MenuItem(stringResource(R.string.create_share)) {
+                    menu = false
+                    actions.onShare()
+                }
+                MenuItem(stringResource(R.string.life_delete), scheme.error) {
+                    menu = false
+                    actions.onDelete()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuItem(text: String, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) {
+    DropdownMenuItem(text = { Text(text, color = color) }, onClick = onClick)
+}
+
+@Composable
+private fun FrameworkLine(f: Framework, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 44.dp).pressScale(interaction)
+            .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Caption(stringResource(R.string.create_framework), Modifier.weight(1f))
+        Text(stringResource(frameworkLabel(f)) + "  ›", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** A framework to choose: its name, when to use it, and its parts in order. */
+@Composable
+private fun FrameworkCard(f: Framework, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val shape = MaterialTheme.shapes.medium
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).pressScale(interaction)
+            .let { if (selected) it.raisedPanel(shape, elevation = 6.dp) else it.recessedWell(shape) }
+            .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(stringResource(frameworkLabel(f)), style = MaterialTheme.typography.titleMedium, color = if (selected) scheme.primary else scheme.onBackground)
+        Text(stringResource(frameworkUse(f)), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        val parts = f.parts.distinct().map { stringResource(sectionLabel(it)) }
+        Text(parts.joinToString(" → ").uppercase(), style = app.assistant.ui.designsystem.AssistantType.Caption, color = scheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun SectionField(index: Int, p: ContentPiece, actions: ScriptActions) {
+    val scheme = MaterialTheme.colorScheme
+    val s = p.sections[index]
+    val same = p.sections.count { it.kind == s.kind }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val n = p.sections.take(index + 1).count { it.kind == kind }
-            val label = stringResource(sectionLabel(kind)) + if (p.sections.count { it.kind == kind } > 1) " $n" else ""
-            Caption(label, Modifier.weight(1f), color = if (kind == SectionKind.HOOK) scheme.primary else scheme.onSurfaceVariant)
-            val words = ScriptRules.words(text)
-            if (words > 0) {
-                val value = if (p.format.spoken && kind != SectionKind.CAPTION) clock(ScriptRules.seconds(listOf(p.sections[index]))) else words.toString()
-                Caption(value)
-            }
-            if (canRemove) {
-                IconButton(onClick = { actions.onRemoveSection(index) }) {
+            val n = p.sections.take(index + 1).count { it.kind == s.kind }
+            Caption(
+                stringResource(sectionLabel(s.kind)) + if (same > 1) " $n" else "",
+                Modifier.weight(1f),
+                color = if (s.kind.opens) scheme.primary else scheme.onSurfaceVariant,
+            )
+            if (p.format.spoken && s.kind.spoken && s.text.isNotBlank()) Caption(clock(ScriptRules.seconds(listOf(s))))
+            if (same > 1 && s.kind == p.framework?.more) {
+                IconButton(onClick = { actions.onRemovePart(index) }) {
                     Icon(Icons.Filled.Close, stringResource(R.string.create_remove_part), tint = scheme.onSurfaceVariant)
                 }
             }
         }
-        WellField(text, stringResource(sectionHint(kind)), { actions.onSection(index, it) }, MaterialTheme.typography.bodyLarge)
+        WellField(s.text, stringResource(sectionHint(s.kind)), { actions.onSection(index, it) }, MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -281,46 +327,49 @@ private fun WellField(value: String, hint: String, onChange: (String) -> Unit, s
     }
 }
 
+/** Everything about the piece that is not the script itself. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PublishRow(p: ContentPiece, today: LocalDate, actions: ScriptActions) {
-    val scheme = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Caption(stringResource(R.string.create_publish), Modifier.weight(1f))
-            Text(
-                p.publishOn?.let(::formatShortDate) ?: "—",
-                style = inlineReadout(),
-                color = if (p.publishOn !=
-                    null
-                ) {
-                    scheme.onBackground
-                } else {
-                    scheme.onSurfaceVariant
-                },
-            )
+private fun DetailsSheet(p: ContentPiece, today: LocalDate, subjects: List<StudyTopic>, actions: ScriptActions, onDismiss: () -> Unit) {
+    LifeSheet(stringResource(R.string.create_details), onDismiss) {
+        Group(stringResource(R.string.create_format)) {
+            ContentFormat.entries.forEach { f -> OptionKey(stringResource(formatLabel(f)), f == p.format, { actions.onFormat(f) }) }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(0L to R.string.date_when_today, 1L to R.string.date_when_tomorrow).forEach { (d, label) ->
-                OptionKey(stringResource(label), p.publishOn == today.plusDays(d), { actions.onPublishOn(today.plusDays(d)) })
-            }
-            // The next few days by date, so a week can be planned without a calendar dialog.
-            (2L..6L).forEach { d ->
+        Group(stringResource(R.string.create_stage)) {
+            ScriptRules.stages(p.format).forEach { s -> OptionKey(stringResource(stageLabel(s)), s == p.stage, { actions.onStage(s) }) }
+        }
+        Group(stringResource(R.string.create_publish) + " · " + (p.publishOn?.let(::formatShortDate) ?: "—")) {
+            (0L..6L).forEach { d ->
                 val day = today.plusDays(d)
-                OptionKey(formatShortDate(day), p.publishOn == day, { actions.onPublishOn(day) })
+                val label = when (d) {
+                    0L -> stringResource(R.string.date_when_today)
+                    1L -> stringResource(R.string.date_when_tomorrow)
+                    else -> formatShortDate(day)
+                }
+                OptionKey(label, p.publishOn == day, { actions.onPublishOn(if (p.publishOn == day) null else day) })
             }
-            if (p.publishOn != null) OptionKey(stringResource(R.string.create_clear_date), false, { actions.onPublishOn(null) })
         }
+        Group(stringResource(R.string.create_platform)) {
+            Platform.entries.forEach { pf -> OptionKey(stringResource(platformLabel(pf)), pf == p.platform, { actions.onPlatform(pf) }) }
+        }
+        if (p.format == ContentFormat.EXAM && subjects.isNotEmpty()) {
+            Group(stringResource(R.string.create_exam_topic)) {
+                subjects.forEach { t ->
+                    val on = t.subject.equals(p.subject, ignoreCase = true)
+                    OptionKey(t.subject, on, { actions.onTopic(if (on) null else t) })
+                }
+            }
+        }
+        Caption(stringResource(R.string.create_notes))
+        WellField(p.notes, stringResource(R.string.create_notes_hint), actions.onNotes, MaterialTheme.typography.bodyLarge)
     }
 }
 
-/** Parts a creator usually adds more of, per format. */
-private fun addable(f: ContentFormat): List<SectionKind> = when (f) {
-    ContentFormat.SHORT -> listOf(SectionKind.POINT, SectionKind.STORY)
-    ContentFormat.LONG -> listOf(SectionKind.CHAPTER, SectionKind.STORY)
-    ContentFormat.POST -> listOf(SectionKind.POINT)
-    ContentFormat.CAROUSEL -> listOf(SectionKind.SLIDE)
-    ContentFormat.STUDY -> listOf(SectionKind.EXAMPLE, SectionKind.QUIZ)
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColumnScope.Group(title: String, content: @Composable () -> Unit) {
+    Caption(title, Modifier.padding(top = 8.dp))
+    FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
 private const val HOOK_TOPIC = 200

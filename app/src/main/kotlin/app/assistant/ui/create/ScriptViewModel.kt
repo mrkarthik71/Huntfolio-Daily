@@ -6,10 +6,9 @@ import androidx.lifecycle.viewModelScope
 import app.assistant.domain.engine.create.ContentFormat
 import app.assistant.domain.engine.create.ContentPiece
 import app.assistant.domain.engine.create.ContentStage
+import app.assistant.domain.engine.create.Framework
 import app.assistant.domain.engine.create.Platform
 import app.assistant.domain.engine.create.ScriptRules
-import app.assistant.domain.engine.create.ScriptSection
-import app.assistant.domain.engine.create.SectionKind
 import app.assistant.domain.port.ContentStore
 import app.assistant.domain.port.StudyStore
 import app.assistant.domain.port.TimeSource
@@ -40,7 +39,6 @@ class ScriptViewModel @Inject constructor(
     @param:app.assistant.domain.port.ApplicationScope private val appScope: kotlinx.coroutines.CoroutineScope,
 ) : ViewModel() {
     private val startId: Long = saved.get<String>("id")?.toLongOrNull() ?: saved.get<Long>("id") ?: 0L
-    private val startFormat: ContentFormat = saved.get<String>("format")?.let { f -> ContentFormat.entries.firstOrNull { it.name == f } } ?: ContentFormat.SHORT
 
     private val _draft = MutableStateFlow<ContentPiece?>(null)
     val draft: StateFlow<ContentPiece?> = _draft.asStateFlow()
@@ -64,13 +62,7 @@ class ScriptViewModel @Inject constructor(
                 store.piece(startId).first()
             } else {
                 val now = time.now()
-                ContentPiece(
-                    0, "", startFormat, ContentStage.IDEA, Platform.INSTAGRAM,
-                    ScriptRules.template(
-                        startFormat,
-                    ),
-                    "", null, null, createdAt = now, updatedAt = now,
-                )
+                ContentPiece(0, "", ContentFormat.REEL, ContentStage.IDEA, Platform.INSTAGRAM, null, emptyList(), "", null, null, createdAt = now, updatedAt = now)
             }
         }
     }
@@ -88,17 +80,13 @@ class ScriptViewModel @Inject constructor(
         p.copy(sections = p.sections.mapIndexed { i, s -> if (i == index) s.copy(text = text.take(ScriptRules.SECTION_MAX)) else s })
     }
 
-    fun addSection(kind: SectionKind) = edit { p ->
-        // New parts go before the call to action and the caption, where they belong in a script.
-        val at =
-            p.sections.indexOfFirst { it.kind == SectionKind.CTA || it.kind == SectionKind.CAPTION || it.kind == SectionKind.OUTRO }.takeIf { it >= 0 }
-                ?: p.sections.size
-        p.copy(sections = p.sections.toMutableList().apply { add(at, ScriptSection(kind, "")) })
-    }
+    fun addPart() = edit { ScriptRules.addPart(it) }
 
-    fun removeSection(index: Int) = edit { p -> p.copy(sections = p.sections.filterIndexed { i, _ -> i != index }) }
+    fun removePart(index: Int) = edit { ScriptRules.removePart(it, index) }
 
-    fun setFormat(f: ContentFormat) = edit { ScriptRules.reformat(it, f) }
+    fun setFramework(f: Framework) = edit { ScriptRules.reframe(it, f) }
+
+    fun setFormat(f: ContentFormat) = edit { ScriptRules.setFormat(it, f) }
 
     fun setPlatform(pf: Platform) = edit { it.copy(platform = pf) }
 

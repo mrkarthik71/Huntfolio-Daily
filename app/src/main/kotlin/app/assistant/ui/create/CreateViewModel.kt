@@ -7,6 +7,7 @@ import app.assistant.domain.engine.create.ContentPiece
 import app.assistant.domain.engine.create.ContentPlan
 import app.assistant.domain.engine.create.ContentStage
 import app.assistant.domain.engine.create.ContentWeek
+import app.assistant.domain.engine.create.Framework
 import app.assistant.domain.engine.create.ScriptRules
 import app.assistant.domain.engine.study.StudyPlanner
 import app.assistant.domain.port.ContentStore
@@ -27,12 +28,19 @@ data class StudyTopic(val planId: Long, val subject: String)
 data class CreateUi(
     val today: LocalDate = LocalDate.of(2026, 1, 1),
     val pieces: List<ContentPiece> = emptyList(),
-    val week: ContentWeek = ContentWeek(3, 0, 0, 0, emptyList()),
-    val due: List<ContentPiece> = emptyList(),
-    val topics: List<StudyTopic> = emptyList(),
+    val week: ContentWeek = ContentWeek(DEFAULT_GOAL, 0, 0, 0),
+    /** One topic from today's study, not yet turned into a piece. */
+    val topic: StudyTopic? = null,
     val loaded: Boolean = false,
 ) {
-    val byStage: Map<ContentStage, List<ContentPiece>> get() = ContentPlan.byStage(pieces)
+    val upNext: List<ContentPiece> get() = ContentPlan.upNext(pieces)
+    val ideas: List<ContentPiece> get() = ContentPlan.ideas(pieces)
+    val posted: List<ContentPiece> get() = ContentPlan.posted(pieces)
+    val due: List<ContentPiece> get() = ContentPlan.overdue(pieces, today) + ContentPlan.dueToday(pieces, today)
+
+    private companion object {
+        const val DEFAULT_GOAL = 3
+    }
 }
 
 @HiltViewModel
@@ -40,26 +48,21 @@ class CreateViewModel @Inject constructor(private val store: ContentStore, priva
     val ui: StateFlow<CreateUi> = combine(store.pieces(), store.weekGoal(), study.plans()) { pieces, goal, plans ->
         val today = time.today()
         val made = pieces.mapNotNull { it.subject?.lowercase() }.toSet()
-        val topics = plans.flatMap { p ->
-            StudyPlanner.day(p, today).slots.mapNotNull { s -> s.subject?.takeIf { it.isNotBlank() }?.let { StudyTopic(p.id, it) } }
-        }.distinctBy { it.subject.lowercase() }.filter { it.subject.lowercase() !in made }.take(TOPICS)
-        CreateUi(
-            today,
-            pieces,
-            ContentPlan.week(pieces, today, goal),
-            (ContentPlan.overdue(pieces, today) + ContentPlan.dueToday(pieces, today)),
-            topics,
-            loaded = true,
-        )
+        val topic = plans.asSequence().flatMap { p ->
+            StudyPlanner.day(p, today).slots.asSequence().mapNotNull { s -> s.subject?.takeIf { it.isNotBlank() }?.let { StudyTopic(p.id, it) } }
+        }.firstOrNull { it.subject.lowercase() !in made }
+        CreateUi(today, pieces, ContentPlan.week(pieces, today, goal), topic, loaded = true)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), CreateUi())
 
-    fun addIdea(text: String, format: ContentFormat) {
-        val p = ScriptRules.idea(text, format, time.now()) ?: return
+    fun addIdea(text: String) {
+        val p = ScriptRules.idea(text, time.now()) ?: return
         viewModelScope.launch { store.save(p) }
     }
 
+    /** Turns a study topic into an exam explainer laid out and ready to write; returns nothing, the list updates. */
     fun addTopic(topic: StudyTopic, title: String) {
-        val p = ScriptRules.idea(title, ContentFormat.STUDY, time.now())?.copy(studyPlanId = topic.planId, subject = topic.subject) ?: return
+        val idea = ScriptRules.idea(title, time.now()) ?: return
+        val p = ScriptRules.reframe(idea.copy(format = ContentFormat.EXAM, studyPlanId = topic.planId, subject = topic.subject), Framework.EXAM_EXPLAINER)
         viewModelScope.launch { store.save(p) }
     }
 
@@ -75,6 +78,5 @@ class CreateViewModel @Inject constructor(private val store: ContentStore, priva
 
     private companion object {
         const val STOP_MS = 5_000L
-        const val TOPICS = 4
     }
 }

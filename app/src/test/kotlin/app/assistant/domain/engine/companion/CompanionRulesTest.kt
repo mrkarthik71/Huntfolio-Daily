@@ -90,4 +90,14 @@ class CompanionRulesTest {
         assertTrue(p.copy(snoozedUntil = today).visibleOn(today))
         assertFalse(p.copy(state = PostState.DONE).visibleOn(today))
     }
+
+    @Test
+    fun contentDueTodayAndAWeekGapLateInTheWeek() {
+        val due = ContentDue(4, "Budget reel", today)
+        val far = ContentDue(5, "Later", today.plusDays(3))
+        val monday = today // 2026-12-14 is a Monday
+        assertEquals(listOf(SignalKind.CONTENT_DUE), kinds(CompanionFacts(monday, content = listOf(due, far), contentGap = 2)))
+        val thursday = today.plusDays(3)
+        assertEquals(listOf(SignalKind.CONTENT_GAP), kinds(CompanionFacts(thursday, contentGap = 2)))
+    }
 }

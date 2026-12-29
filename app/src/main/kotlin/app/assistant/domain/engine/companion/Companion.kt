@@ -54,6 +54,8 @@ enum class SignalKind(val post: PostKind, val route: String?) {
     PAY_REMINDER(PostKind.DRAFT, "owed"),
     CATCH_UP(PostKind.DRAFT, "people"),
     READ_PILE(PostKind.HEADS_UP, "readlater"),
+    CONTENT_DUE(PostKind.DECISION, "create"),
+    CONTENT_GAP(PostKind.HEADS_UP, "create"),
 }
 
 data class CompanionSignal(val refKey: String, val kind: SignalKind, val subject: String, val days: Int = 0, val amount: Paise? = null, val extra: String = "")
@@ -65,6 +67,9 @@ data class BillDue(val id: Long, val name: String, val amount: Paise, val due: L
 data class StudyDay(val planId: Long, val name: String, val planned: Int, val done: Int)
 
 /** A tax date coming up: [label] is the date kind's name, [percent] the advance-tax share (0 for returns). */
+/** A piece planned to go out on [on] and not posted yet. */
+data class ContentDue(val id: Long, val title: String, val on: LocalDate)
+
 data class TaxSoon(val kind: String, val on: LocalDate, val percent: Int)
 
 /** Everything the companion looks at in one run. Facts only, already read from the stores. */
@@ -79,6 +84,9 @@ data class CompanionFacts(
     val ious: List<Iou> = emptyList(),
     val catchUp: List<KeepInTouch> = emptyList(),
     val unreadStale: Int = 0,
+    val content: List<ContentDue> = emptyList(),
+    /** Posts still missing this week once everything scheduled goes out. */
+    val contentGap: Int = 0,
     /** The User turned on "Prepare messages for me". */
     val drafts: Boolean = false,
 )
@@ -109,6 +117,14 @@ object CompanionRules {
         }
         if (f.unreadStale >= READ_PILE) {
             add(CompanionSignal("read:${f.today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}:${f.today.year}", SignalKind.READ_PILE, "", f.unreadStale))
+        }
+        f.content.forEach { c ->
+            val d = ChronoUnit.DAYS.between(f.today, c.on).toInt()
+            if (d in LATE..0) add(CompanionSignal("post:${c.id}:${c.on}", SignalKind.CONTENT_DUE, c.title, d))
+        }
+        // Late in the week only, when there is still time to make one more.
+        if (f.contentGap > 0 && f.today.dayOfWeek.value >= GAP_FROM_DAY) {
+            add(CompanionSignal("gap:${f.today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}:${f.today.year}", SignalKind.CONTENT_GAP, "", f.contentGap))
         }
         if (f.drafts) addAll(drafts(f))
     }
@@ -156,4 +172,5 @@ object CompanionRules {
     private const val READ_PILE = 3
     private const val OWED_DAYS = 14
     private const val CATCH_UP_MAX = 2
+    private const val GAP_FROM_DAY = 4
 }

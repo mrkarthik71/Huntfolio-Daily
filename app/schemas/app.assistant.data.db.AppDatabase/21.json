@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 21,
-    "identityHash": "64f6d899765c56df19d0c87f1fca4545",
+    "identityHash": "22f75e94db6f967a358457b5de72b182",
     "entities": [
       {
         "tableName": "milestone",
@@ -81,7 +81,7 @@
       },
       {
         "tableName": "content_piece",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `format` TEXT NOT NULL, `stage` TEXT NOT NULL, `platform` TEXT NOT NULL, `notes` TEXT NOT NULL, `publish_on` TEXT, `posted_on` TEXT, `study_plan_id` INTEGER, `subject` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `format` TEXT NOT NULL, `stage` TEXT NOT NULL, `platform` TEXT NOT NULL, `framework` TEXT, `notes` TEXT NOT NULL, `publish_on` TEXT, `posted_on` TEXT, `study_plan_id` INTEGER, `subject` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -112,6 +112,11 @@
             "columnName": "platform",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "framework",
+            "columnName": "framework",
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "notes",
@@ -4698,7 +4703,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '64f6d899765c56df19d0c87f1fca4545')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '22f75e94db6f967a358457b5de72b182')"
     ]
   }
 }
