@@ -112,6 +112,9 @@ abstract class LifeBindingsModule {
     abstract fun companionAgent(impl: app.assistant.data.companion.CompanionRunner): app.assistant.domain.port.CompanionAgent
 
     @Binds
+    abstract fun contentStore(impl: app.assistant.data.repo.RoomContentStore): app.assistant.domain.port.ContentStore
+
+    @Binds
     abstract fun companionStore(impl: app.assistant.data.repo.RoomCompanionStore): app.assistant.domain.port.CompanionStore
 
     @Binds
