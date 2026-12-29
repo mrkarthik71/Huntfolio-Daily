@@ -58,7 +58,7 @@ fun PlanHost(onOpenWeek: () -> Unit = {}) {
 
 /** Inbox: smart reminders and the mail that needs action, in one tab. */
 @Composable
-fun InboxHost(onCreateTask: (String) -> Unit, onCreateBill: (String) -> Unit, onOpenVault: () -> Unit = {}, onOpen: (String) -> Unit = {}) {
+fun InboxHost(onCreateTask: (String) -> Unit, onCreateBill: (String) -> Unit) {
     SegmentedHost(
         listOf(
             stringResource(R.string.reminders_title),

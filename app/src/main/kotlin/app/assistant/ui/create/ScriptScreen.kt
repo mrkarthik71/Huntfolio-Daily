@@ -339,7 +339,7 @@ private fun DetailsSheet(p: ContentPiece, today: LocalDate, subjects: List<Study
             ScriptRules.stages(p.format).forEach { s -> OptionKey(stringResource(stageLabel(s)), s == p.stage, { actions.onStage(s) }) }
         }
         Group(stringResource(R.string.create_publish) + " · " + (p.publishOn?.let(::formatShortDate) ?: "—")) {
-            (0L..6L).forEach { d ->
+            for (d in 0L..6L) {
                 val day = today.plusDays(d)
                 val label = when (d) {
                     0L -> stringResource(R.string.date_when_today)

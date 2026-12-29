@@ -292,8 +292,6 @@ fun AppNavHost(onDeleteEverything: () -> Unit, startRoute: app.assistant.ui.Star
                 InboxHost(
                     onCreateTask = { subject -> nav.navigate(Routes.taskPrefill(subject)) },
                     onCreateBill = { if (FeatureFlags.MONEY) nav.navigate(Routes.MONEY) },
-                    onOpenVault = { nav.navigate(Routes.VAULT) },
-                    onOpen = { route -> nav.navigate(route) },
                 )
             }
             composable(Routes.BODY) { app.assistant.ui.health.BodyConnectScreen(onBack = { nav.popBackStack() }) }

@@ -198,13 +198,17 @@ object ScriptRules {
                 if (s < range.first && p.stage >= ContentStage.READY) add(ScriptCheck.TOO_SHORT)
             }
         }
-        val cta = p.sections.filter { it.kind == SectionKind.CTA }
-        // Only once the rest is written: a missing ending is not news while the middle is still empty.
-        val restDone = p.sections.filter { it.kind != SectionKind.CTA }.all { it.text.isNotBlank() }
-        if (cta.isNotEmpty() && cta.all { it.text.isBlank() } && (restDone || p.stage >= ContentStage.READY)) add(ScriptCheck.NO_CTA)
+        if (missingCta(p)) add(ScriptCheck.NO_CTA)
         if (p.sections.any { it.kind == SectionKind.SLIDE && words(it.text) > SLIDE_WORDS }) add(ScriptCheck.WORDY_SLIDE)
         if (p.sections.any { it.kind == SectionKind.CAPTION && it.text.length > CAPTION_CHARS }) add(ScriptCheck.LONG_CAPTION)
         if (p.stage >= ContentStage.READY && p.stage != ContentStage.POSTED && p.publishOn == null) add(ScriptCheck.NO_DATE)
+    }
+
+    /** Only once the rest is written: a missing ending is not news while the middle is still empty. */
+    private fun missingCta(p: ContentPiece): Boolean {
+        val cta = p.sections.filter { it.kind == SectionKind.CTA }
+        if (cta.isEmpty() || cta.any { it.text.isNotBlank() }) return false
+        return p.stage >= ContentStage.READY || p.sections.filter { it.kind != SectionKind.CTA }.all { it.text.isNotBlank() }
     }
 
     /** The spoken script as plain text, for the teleprompter and for sharing. */

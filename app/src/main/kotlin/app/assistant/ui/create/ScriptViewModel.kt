@@ -62,7 +62,10 @@ class ScriptViewModel @Inject constructor(
                 store.piece(startId).first()
             } else {
                 val now = time.now()
-                ContentPiece(0, "", ContentFormat.REEL, ContentStage.IDEA, Platform.INSTAGRAM, null, emptyList(), "", null, null, createdAt = now, updatedAt = now)
+                ContentPiece(
+                    0, "", ContentFormat.REEL, ContentStage.IDEA, Platform.INSTAGRAM, null, emptyList(), "", null, null,
+                    createdAt = now, updatedAt = now,
+                )
             }
         }
     }
@@ -118,7 +121,8 @@ class ScriptViewModel @Inject constructor(
         if (deleted || !dirty) return
         dirty = false
         // An untouched new piece is not worth keeping.
-        if (p.id == 0L && p.title.isBlank() && p.sections.all { it.text.isBlank() } && p.notes.isBlank()) return
+        val empty = p.title.isBlank() && p.sections.all { it.text.isBlank() } && p.notes.isBlank()
+        if (p.id == 0L && empty) return
         val toSave = p.copy(title = p.title.ifBlank { p.hook.lineSequence().firstOrNull().orEmpty().take(ScriptRules.TITLE_MAX) }, updatedAt = time.now())
         val id = store.save(toSave)
         if (p.id == 0L) _draft.value = _draft.value?.copy(id = id)
